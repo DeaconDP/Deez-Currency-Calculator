@@ -517,6 +517,11 @@ def make_parser() -> argparse.ArgumentParser:
     li.add_argument("--play-dir", default=str(PLAY_DIR))
     pr = sub.add_parser("products", help="create/update one-time in-app products from store/iap.toml")
     pr.add_argument("--iap", default=str(IAP_FILE), help="storekit-ship iap.toml (default store/iap.toml)")
+    # Also accept --apply after the subcommand (as the examples above write it). SUPPRESS keeps the
+    # global value when the flag isn't repeated here.
+    for sp in sub.choices.values():
+        sp.add_argument("--apply", action="store_true", default=argparse.SUPPRESS,
+                        help="actually change Google Play (default: dry run)")
     return p
 
 
