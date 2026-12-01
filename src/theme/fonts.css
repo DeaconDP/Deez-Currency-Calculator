@@ -1,0 +1,162 @@
+/* Selectable UI fonts (see src/theme/fonts.ts).
+
+   All CSS sizes in styles.css are px tuned for Press Start 2P: cap height
+   0.875em (sitting 0.125em above the baseline), every glyph 1em wide, content
+   box 1em (ascent 1, descent 0).
+
+   Size matching is BAKED INTO THE FONT FILES rather than done with @font-face
+   size-adjust / ascent-override: iOS 15-16 WKWebView has no size-adjust, and
+   current WebKit ignores ascent/descent/line-gap-override, so CSS-only metrics
+   would differ between iPhone and Android. Each file has
+     - unitsPerEm = 1000 / s  (the same effect as size-adjust: s), with s chosen
+       so cap height is ~0.875em like Press Start, capped so no sample string
+       and no digit is wider than Press Start (fitInput assumes 1 char <= 1em);
+     - ascent 0.875em, descent 0.125em, line gap 0 (hhea, typo with
+       USE_TYPO_METRICS, win), i.e. a 1em content box with capitals in the
+       same place as Press Start's inside any fixed line-height.
+   The "s" noted on each face is the equivalent size-adjust. To retune a
+   face, rebake it (fontTools: head.unitsPerEm + the metrics above); don't add
+   size-adjust here or it will double-scale on browsers that support it.
+
+   Glyphs a font lacks (₿ ₹ ₩ …) fall back to the system font, unscaled.
+   Files are subset woff2 (Basic Latin, Latin-1, Latin Ext-A, punctuation,
+   currency signs, arrows; plus katakana, half/full-width forms for
+   DotGothic16 and Mochiy Pop One). Licences: public/fonts/<family>/OFL.txt. */
+
+/* VT323 (OFL). s = 1.5625 */
+@font-face {
+  font-family: "DCC VT323";
+  src: url("/fonts/vt323/VT323-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* DotGothic16 (OFL). s = 1.112 */
+@font-face {
+  font-family: "DCC DotGothic16";
+  src: url("/fonts/dotgothic16/DotGothic16-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Orbitron (OFL, Reserved Font Name "Orbitron"): wght 500 instance, subset,
+   so renamed "DCC Tech" inside the file as the OFL requires. s = 1.19
+   (capped by digit width). */
+@font-face {
+  font-family: "DCC Tech";
+  src: url("/fonts/orbitron/DCCTech-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Silkscreen (OFL). s = 1.333 (capped by digit width; 24px => 4px pixels) */
+@font-face {
+  font-family: "DCC Silkscreen";
+  src: url("/fonts/silkscreen/Silkscreen-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Sniglet (OFL). s = 1.245 */
+@font-face {
+  font-family: "DCC Sniglet";
+  src: url("/fonts/sniglet/Sniglet-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Mochiy Pop One (OFL). s = 1.082 */
+@font-face {
+  font-family: "DCC Mochiy Pop One";
+  src: url("/fonts/mochiypopone/MochiyPopOne-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Cinzel (OFL), wght 600 static instance. s = 1.25 */
+@font-face {
+  font-family: "DCC Cinzel";
+  src: url("/fonts/cinzel/Cinzel-SemiBold.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* ---- per-font selection: <html data-font="…"> (applyFont in fonts.ts) ---- */
+
+/* Form controls already use `font: inherit` (styles.css), so they follow the
+   root font. Not repeated here: a rule like `:root[data-font] input` would
+   out-rank styles.css's input font-size rules (fitInput's data-size). */
+
+:root[data-font="pixel"],
+.font-sample[data-sample="pixel"] {
+  font-family: "Press Start 2P", ui-monospace, monospace;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+}
+
+/* The platform UI font, scaled to Press Start's cap height so px layouts
+   hold. Also the readability / accessibility choice. */
+:root[data-font="system"],
+.font-sample[data-sample="system"] {
+  font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  font-size-adjust: cap-height 0.875;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-font="terminal"],
+.font-sample[data-sample="terminal"] {
+  font-family: "DCC VT323", ui-monospace, monospace;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+}
+
+:root[data-font="dot"],
+.font-sample[data-sample="dot"] {
+  font-family: "DCC DotGothic16", ui-monospace, monospace;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+}
+
+:root[data-font="tech"],
+.font-sample[data-sample="tech"] {
+  font-family: "DCC Tech", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-font="silk"],
+.font-sample[data-sample="silk"] {
+  font-family: "DCC Silkscreen", ui-monospace, monospace;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+}
+
+:root[data-font="round"],
+.font-sample[data-sample="round"] {
+  font-family: "DCC Sniglet", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-font="pop"],
+.font-sample[data-sample="pop"] {
+  font-family: "DCC Mochiy Pop One", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-font="serif"],
+.font-sample[data-sample="serif"] {
+  font-family: "DCC Cinzel", Georgia, serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

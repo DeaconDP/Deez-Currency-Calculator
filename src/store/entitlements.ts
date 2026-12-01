@@ -9,12 +9,15 @@
  */
 
 export const PRODUCT_LOOKS = "looks_pack";
+export const PRODUCT_CUTE = "cute_pack";
 export const PRODUCT_FAN = "mega_super_fan";
-export const PRODUCT_IDS = [PRODUCT_LOOKS, PRODUCT_FAN] as const;
+export const PRODUCT_IDS = [PRODUCT_LOOKS, PRODUCT_CUTE, PRODUCT_FAN] as const;
 export type ProductId = (typeof PRODUCT_IDS)[number];
 
 export interface Entitlements {
+  /** Film Pack (product id kept as looks_pack). */
   looksPack: boolean;
+  cutePack: boolean;
   superFan: boolean;
 }
 
@@ -27,11 +30,15 @@ const CACHE_KEY = "deac-currency-entitlements-v1";
 
 type IapApi = typeof import("@choochmeque/tauri-plugin-iap-api");
 
-/** Owned product ids → what they unlock. Mega Super Fan includes the Looks Pack. */
+/** Owned product ids → what they unlock. Mega Super Fan includes every pack. */
 export function entitlementsFrom(owned: Iterable<string>): Entitlements {
   const set = new Set(owned);
   const superFan = set.has(PRODUCT_FAN);
-  return { superFan, looksPack: superFan || set.has(PRODUCT_LOOKS) };
+  return {
+    superFan,
+    looksPack: superFan || set.has(PRODUCT_LOOKS),
+    cutePack: superFan || set.has(PRODUCT_CUTE),
+  };
 }
 
 export function loadCachedOwned(storage: Pick<Storage, "getItem"> = localStorage): string[] {
@@ -189,7 +196,11 @@ export function createStore(billing: boolean, log: (msg: string) => void = () =>
 export function createMockStore(): Store {
   let owned = new Set<string>(loadCachedOwned());
   const listeners: (() => void)[] = [];
-  const prices: Record<ProductId, string> = { looks_pack: "$1.99", mega_super_fan: "$9.99" };
+  const prices: Record<ProductId, string> = {
+    looks_pack: "$1.99",
+    cute_pack: "$1.99",
+    mega_super_fan: "$9.99",
+  };
   return {
     billing: true,
     entitlements: () => entitlementsFrom(owned),

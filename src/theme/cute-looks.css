@@ -1,0 +1,123 @@
+/* Cute Looks: soft pastel palettes with pixel sprite backdrops.
+   Palettes live in cute-looks.ts. Every rule here is scoped to a cute look id;
+   sprites are inline SVG (crispEdges) tiles, 2px art pixels like the UI.
+   Animations are slow and whole-tile, and the global reduced-motion rule
+   stops them. */
+
+/* the backdrop layer sits behind .shell (z-index 1), same as the film looks */
+:root:is([data-look="strawberry"], [data-look="lemon"], [data-look="bubblegum"], [data-look="sleepy"], [data-look="boba"], [data-look="paw"]) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+/* a little softness: cute looks round the panel corners slightly (radius in the palette) */
+:root:is([data-look="strawberry"], [data-look="lemon"], [data-look="bubblegum"], [data-look="sleepy"], [data-look="boba"], [data-look="paw"]) :is(.panel, .status) {
+  border-radius: var(--radius);
+}
+
+/* light looks: the LCD well becomes a pale tint (not dark glass), the dot grid
+   turns dark, and text on a money fill uses the cream surface instead of black */
+:root[data-look="strawberry"] {
+  --well: rgba(184, 28, 85, 0.07);
+  --on-money: #fff7f2;
+  --dot: rgba(74, 21, 40, 0.07);
+}
+
+:root[data-look="lemon"] {
+  --well: rgba(150, 90, 0, 0.08);
+  --on-money: #fffbe8;
+  --dot: rgba(59, 47, 0, 0.07);
+}
+
+/* STRAWBERRY MILK: pixel berries and hearts on milky pink */
+:root[data-look="strawberry"] body::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' shape-rendering='crispEdges' opacity='0.7'%3E%3Crect x='16' y='10' width='2' height='2' fill='%237fcf86'/%3E%3Crect x='20' y='10' width='2' height='2' fill='%237fcf86'/%3E%3Crect x='14' y='12' width='2' height='2' fill='%237fcf86'/%3E%3Crect x='16' y='12' width='6' height='2' fill='%234fae62'/%3E%3Crect x='22' y='12' width='2' height='2' fill='%237fcf86'/%3E%3Crect x='14' y='14' width='12' height='2' fill='%23ff8fac'/%3E%3Crect x='12' y='16' width='4' height='2' fill='%23ff8fac'/%3E%3Crect x='16' y='16' width='2' height='2' fill='%23fff2c6'/%3E%3Crect x='18' y='16' width='4' height='2' fill='%23ff8fac'/%3E%3Crect x='22' y='16' width='2' height='2' fill='%23fff2c6'/%3E%3Crect x='24' y='16' width='4' height='2' fill='%23ff8fac'/%3E%3Crect x='12' y='18' width='16' height='2' fill='%23ff8fac'/%3E%3Crect x='12' y='20' width='2' height='2' fill='%23ff8fac'/%3E%3Crect x='14' y='20' width='2' height='2' fill='%23fff2c6'/%3E%3Crect x='16' y='20' width='8' height='2' fill='%23ff8fac'/%3E%3Crect x='24' y='20' width='2' height='2' fill='%23fff2c6'/%3E%3Crect x='26' y='20' width='2' height='2' fill='%23ff8fac'/%3E%3Crect x='14' y='22' width='6' height='2' fill='%23ff8fac'/%3E%3Crect x='20' y='22' width='2' height='2' fill='%23fff2c6'/%3E%3Crect x='22' y='22' width='4' height='2' fill='%23ff8fac'/%3E%3Crect x='16' y='24' width='8' height='2' fill='%23ff8fac'/%3E%3Crect x='18' y='26' width='4' height='2' fill='%23ff8fac'/%3E%3Crect x='66' y='60' width='4' height='2' fill='%23ffb8cb'/%3E%3Crect x='72' y='60' width='4' height='2' fill='%23ffb8cb'/%3E%3Crect x='64' y='62' width='14' height='2' fill='%23ffb8cb'/%3E%3Crect x='64' y='64' width='14' height='2' fill='%23ffb8cb'/%3E%3Crect x='66' y='66' width='10' height='2' fill='%23ffb8cb'/%3E%3Crect x='68' y='68' width='6' height='2' fill='%23ffb8cb'/%3E%3Crect x='70' y='70' width='2' height='2' fill='%23ffb8cb'/%3E%3Crect x='72' y='20' width='4' height='4' fill='%23ff8fac'/%3E%3Crect x='28' y='72' width='4' height='4' fill='%23ff8fac'/%3E%3C/svg%3E") 0 0 / 96px 96px,
+    linear-gradient(to top, rgba(255, 255, 255, 0.55), transparent 40%);
+  animation: cute-drift-96 40s linear infinite;
+}
+
+/* LEMON DROP: twinkling pixel sparkles and lemon slices in butter-yellow sunshine */
+:root[data-look="lemon"] body::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' shape-rendering='crispEdges' opacity='0.75'%3E%3Crect x='16' y='12' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='16' y='14' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='14' y='16' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='16' y='16' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='18' y='16' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='10' y='18' width='4' height='2' fill='%23f5c400'/%3E%3Crect x='14' y='18' width='6' height='2' fill='%23ffffff'/%3E%3Crect x='20' y='18' width='4' height='2' fill='%23f5c400'/%3E%3Crect x='14' y='20' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='16' y='20' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='18' y='20' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='16' y='22' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='16' y='24' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='58' y='52' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='56' y='54' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='58' y='54' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='60' y='54' width='2' height='2' fill='%23f5c400'/%3E%3Crect x='58' y='56' width='2' height='2' fill='%23f5c400'/%3E%3C/svg%3E") 0 0 / 80px 80px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' shape-rendering='crispEdges' opacity='0.75'%3E%3Crect x='88' y='20' width='2' height='2' fill='%23ffb000'/%3E%3Crect x='86' y='22' width='2' height='2' fill='%23ffb000'/%3E%3Crect x='88' y='22' width='2' height='2' fill='%23fff8d0'/%3E%3Crect x='90' y='22' width='2' height='2' fill='%23ffb000'/%3E%3Crect x='88' y='24' width='2' height='2' fill='%23ffb000'/%3E%3Crect x='36' y='80' width='2' height='2' fill='%23ffd84a'/%3E%3Crect x='36' y='82' width='2' height='2' fill='%23ffd84a'/%3E%3Crect x='34' y='84' width='2' height='2' fill='%23ffd84a'/%3E%3Crect x='36' y='84' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='38' y='84' width='2' height='2' fill='%23ffd84a'/%3E%3Crect x='30' y='86' width='4' height='2' fill='%23ffd84a'/%3E%3Crect x='34' y='86' width='6' height='2' fill='%23ffffff'/%3E%3Crect x='40' y='86' width='4' height='2' fill='%23ffd84a'/%3E%3Crect x='34' y='88' width='2' height='2' fill='%23ffd84a'/%3E%3Crect x='36' y='88' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='38' y='88' width='2' height='2' fill='%23ffd84a'/%3E%3Crect x='36' y='90' width='2' height='2' fill='%23ffd84a'/%3E%3Crect x='36' y='92' width='2' height='2' fill='%23ffd84a'/%3E%3Crect x='84' y='66' width='4' height='2' fill='%238cc84b'/%3E%3Crect x='74' y='68' width='10' height='2' fill='%23e0a800'/%3E%3Crect x='84' y='68' width='4' height='2' fill='%238cc84b'/%3E%3Crect x='72' y='70' width='2' height='2' fill='%23e0a800'/%3E%3Crect x='74' y='70' width='10' height='2' fill='%23ffe14d'/%3E%3Crect x='84' y='70' width='2' height='2' fill='%23e0a800'/%3E%3Crect x='70' y='72' width='2' height='2' fill='%23e0a800'/%3E%3Crect x='72' y='72' width='4' height='2' fill='%23ffe14d'/%3E%3Crect x='76' y='72' width='2' height='2' fill='%23fff8d0'/%3E%3Crect x='78' y='72' width='8' height='2' fill='%23ffe14d'/%3E%3Crect x='86' y='72' width='2' height='2' fill='%23e0a800'/%3E%3Crect x='70' y='74' width='2' height='2' fill='%23e0a800'/%3E%3Crect x='72' y='74' width='2' height='2' fill='%23ffe14d'/%3E%3Crect x='74' y='74' width='2' height='2' fill='%23fff8d0'/%3E%3Crect x='76' y='74' width='10' height='2' fill='%23ffe14d'/%3E%3Crect x='86' y='74' width='2' height='2' fill='%23e0a800'/%3E%3Crect x='70' y='76' width='2' height='2' fill='%23e0a800'/%3E%3Crect x='72' y='76' width='14' height='2' fill='%23ffe14d'/%3E%3Crect x='86' y='76' width='2' height='2' fill='%23e0a800'/%3E%3Crect x='72' y='78' width='2' height='2' fill='%23e0a800'/%3E%3Crect x='74' y='78' width='10' height='2' fill='%23ffe14d'/%3E%3Crect x='84' y='78' width='2' height='2' fill='%23e0a800'/%3E%3Crect x='74' y='80' width='10' height='2' fill='%23e0a800'/%3E%3C/svg%3E") 0 0 / 120px 120px;
+  animation: cute-twinkle 2.4s steps(1, end) infinite;
+}
+
+/* BUBBLEGUM: mint bubbles and pink hearts floating up */
+:root[data-look="bubblegum"] body::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='112' shape-rendering='crispEdges' opacity='0.42'%3E%3Crect x='20' y='20' width='8' height='2' fill='%237dffd2'/%3E%3Crect x='16' y='22' width='4' height='2' fill='%237dffd2'/%3E%3Crect x='28' y='22' width='4' height='2' fill='%237dffd2'/%3E%3Crect x='16' y='24' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='20' y='24' width='4' height='2' fill='%23ffffff'/%3E%3Crect x='30' y='24' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='14' y='26' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='20' y='26' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='32' y='26' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='14' y='28' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='32' y='28' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='14' y='30' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='32' y='30' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='14' y='32' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='32' y='32' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='16' y='34' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='30' y='34' width='2' height='2' fill='%237dffd2'/%3E%3Crect x='16' y='36' width='4' height='2' fill='%237dffd2'/%3E%3Crect x='28' y='36' width='4' height='2' fill='%237dffd2'/%3E%3Crect x='20' y='38' width='8' height='2' fill='%237dffd2'/%3E%3Crect x='78' y='74' width='4' height='2' fill='%23ff8fd0'/%3E%3Crect x='84' y='74' width='4' height='2' fill='%23ff8fd0'/%3E%3Crect x='76' y='76' width='14' height='2' fill='%23ff8fd0'/%3E%3Crect x='76' y='78' width='14' height='2' fill='%23ff8fd0'/%3E%3Crect x='78' y='80' width='10' height='2' fill='%23ff8fd0'/%3E%3Crect x='80' y='82' width='6' height='2' fill='%23ff8fd0'/%3E%3Crect x='82' y='84' width='2' height='2' fill='%23ff8fd0'/%3E%3C/svg%3E") 0 0 / 112px 112px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' shape-rendering='crispEdges' opacity='0.4'%3E%3Crect x='44.5' y='34' width='6' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='41.5' y='35.5' width='3' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='50.5' y='35.5' width='3' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='41.5' y='37' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='44.5' y='37' width='3' height='1.5' fill='%23ffffff'/%3E%3Crect x='52' y='37' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='40' y='38.5' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='44.5' y='38.5' width='1.5' height='1.5' fill='%23ffffff'/%3E%3Crect x='53.5' y='38.5' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='40' y='40' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='53.5' y='40' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='40' y='41.5' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='53.5' y='41.5' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='40' y='43' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='53.5' y='43' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='41.5' y='44.5' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='52' y='44.5' width='1.5' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='41.5' y='46' width='3' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='50.5' y='46' width='3' height='1.5' fill='%23ff9fe0'/%3E%3Crect x='44.5' y='47.5' width='6' height='1.5' fill='%23ff9fe0'/%3E%3C/svg%3E") 0 0 / 72px 72px,
+    linear-gradient(to top, rgba(255, 143, 208, 0.16), transparent 50%);
+  animation: cute-rise 24s linear infinite;
+}
+
+/* SLEEPY CLOUD: a pixel crescent moon, stars and drifting pixel clouds */
+:root[data-look="sleepy"] body::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' shape-rendering='crispEdges'%3E%3Crect x='12' y='0' width='16' height='4' fill='%23ffe58a'/%3E%3Crect x='4' y='4' width='16' height='4' fill='%23ffe58a'/%3E%3Crect x='4' y='8' width='12' height='4' fill='%23ffe58a'/%3E%3Crect x='0' y='12' width='16' height='4' fill='%23ffe58a'/%3E%3Crect x='0' y='16' width='16' height='4' fill='%23ffe58a'/%3E%3Crect x='0' y='20' width='16' height='4' fill='%23ffe58a'/%3E%3Crect x='0' y='24' width='20' height='4' fill='%23ffe58a'/%3E%3Crect x='4' y='28' width='20' height='4' fill='%23ffe58a'/%3E%3Crect x='36' y='28' width='4' height='4' fill='%23ffe58a'/%3E%3Crect x='4' y='32' width='36' height='4' fill='%23ffe58a'/%3E%3Crect x='12' y='36' width='20' height='4' fill='%23ffe58a'/%3E%3C/svg%3E") calc(100% - 32px) calc(100% - 48px) / 40px 40px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='140' shape-rendering='crispEdges' opacity='0.26'%3E%3Crect x='38' y='40' width='12' height='3' fill='%239fb0ee'/%3E%3Crect x='32' y='43' width='6' height='3' fill='%239fb0ee'/%3E%3Crect x='38' y='43' width='12' height='3' fill='%23e8edff'/%3E%3Crect x='50' y='43' width='6' height='3' fill='%239fb0ee'/%3E%3Crect x='29' y='46' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='32' y='46' width='24' height='3' fill='%23e8edff'/%3E%3Crect x='56' y='46' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='62' y='46' width='9' height='3' fill='%239fb0ee'/%3E%3Crect x='26' y='49' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='29' y='49' width='30' height='3' fill='%23e8edff'/%3E%3Crect x='59' y='49' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='62' y='49' width='9' height='3' fill='%23e8edff'/%3E%3Crect x='71' y='49' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='23' y='52' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='26' y='52' width='48' height='3' fill='%23e8edff'/%3E%3Crect x='74' y='52' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='20' y='55' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='23' y='55' width='54' height='3' fill='%23e8edff'/%3E%3Crect x='77' y='55' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='20' y='58' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='23' y='58' width='54' height='3' fill='%23e8edff'/%3E%3Crect x='77' y='58' width='3' height='3' fill='%239fb0ee'/%3E%3Crect x='23' y='61' width='54' height='3' fill='%239fb0ee'/%3E%3C/svg%3E") 0 0 / 200px 140px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' shape-rendering='crispEdges' opacity='0.55'%3E%3Crect x='14' y='14' width='2' height='2' fill='%23ffe58a'/%3E%3Crect x='12' y='16' width='6' height='2' fill='%23ffe58a'/%3E%3Crect x='14' y='18' width='2' height='2' fill='%23ffe58a'/%3E%3Crect x='60' y='40' width='2' height='2' fill='%23e8edff'/%3E%3Crect x='34' y='70' width='2' height='2' fill='%23ffe58a'/%3E%3C/svg%3E") 0 0 / 90px 90px;
+  animation: cute-clouds 60s linear infinite;
+}
+
+/* BOBA: tapioca pearls settled at the bottom of a milk-tea cup, with a few
+   fizz dots rising above */
+:root[data-look="boba"] body::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='56' shape-rendering='crispEdges' opacity='0.8'%3E%3Crect x='12' y='4' width='8' height='2' fill='%231e120b'/%3E%3Crect x='10' y='6' width='12' height='2' fill='%231e120b'/%3E%3Crect x='8' y='8' width='4' height='2' fill='%231e120b'/%3E%3Crect x='12' y='8' width='2' height='2' fill='%239a7a62'/%3E%3Crect x='14' y='8' width='10' height='2' fill='%231e120b'/%3E%3Crect x='8' y='10' width='2' height='2' fill='%231e120b'/%3E%3Crect x='10' y='10' width='2' height='2' fill='%239a7a62'/%3E%3Crect x='12' y='10' width='12' height='2' fill='%231e120b'/%3E%3Crect x='8' y='12' width='16' height='2' fill='%231e120b'/%3E%3Crect x='8' y='14' width='16' height='2' fill='%231e120b'/%3E%3Crect x='10' y='16' width='12' height='2' fill='%231e120b'/%3E%3Crect x='12' y='18' width='8' height='2' fill='%231e120b'/%3E%3Crect x='52' y='30' width='8' height='2' fill='%231e120b'/%3E%3Crect x='50' y='32' width='12' height='2' fill='%231e120b'/%3E%3Crect x='48' y='34' width='4' height='2' fill='%231e120b'/%3E%3Crect x='52' y='34' width='2' height='2' fill='%239a7a62'/%3E%3Crect x='54' y='34' width='10' height='2' fill='%231e120b'/%3E%3Crect x='48' y='36' width='2' height='2' fill='%231e120b'/%3E%3Crect x='50' y='36' width='2' height='2' fill='%239a7a62'/%3E%3Crect x='52' y='36' width='12' height='2' fill='%231e120b'/%3E%3Crect x='48' y='38' width='16' height='2' fill='%231e120b'/%3E%3Crect x='48' y='40' width='16' height='2' fill='%231e120b'/%3E%3Crect x='50' y='42' width='12' height='2' fill='%231e120b'/%3E%3Crect x='52' y='44' width='8' height='2' fill='%231e120b'/%3E%3C/svg%3E") 0 100% / 80px 56px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='56' shape-rendering='crispEdges' opacity='0.8'%3E%3Crect x='12' y='4' width='8' height='2' fill='%231e120b'/%3E%3Crect x='10' y='6' width='12' height='2' fill='%231e120b'/%3E%3Crect x='8' y='8' width='4' height='2' fill='%231e120b'/%3E%3Crect x='12' y='8' width='2' height='2' fill='%239a7a62'/%3E%3Crect x='14' y='8' width='10' height='2' fill='%231e120b'/%3E%3Crect x='8' y='10' width='2' height='2' fill='%231e120b'/%3E%3Crect x='10' y='10' width='2' height='2' fill='%239a7a62'/%3E%3Crect x='12' y='10' width='12' height='2' fill='%231e120b'/%3E%3Crect x='8' y='12' width='16' height='2' fill='%231e120b'/%3E%3Crect x='8' y='14' width='16' height='2' fill='%231e120b'/%3E%3Crect x='10' y='16' width='12' height='2' fill='%231e120b'/%3E%3Crect x='12' y='18' width='8' height='2' fill='%231e120b'/%3E%3Crect x='52' y='30' width='8' height='2' fill='%231e120b'/%3E%3Crect x='50' y='32' width='12' height='2' fill='%231e120b'/%3E%3Crect x='48' y='34' width='4' height='2' fill='%231e120b'/%3E%3Crect x='52' y='34' width='2' height='2' fill='%239a7a62'/%3E%3Crect x='54' y='34' width='10' height='2' fill='%231e120b'/%3E%3Crect x='48' y='36' width='2' height='2' fill='%231e120b'/%3E%3Crect x='50' y='36' width='2' height='2' fill='%239a7a62'/%3E%3Crect x='52' y='36' width='12' height='2' fill='%231e120b'/%3E%3Crect x='48' y='38' width='16' height='2' fill='%231e120b'/%3E%3Crect x='48' y='40' width='16' height='2' fill='%231e120b'/%3E%3Crect x='50' y='42' width='12' height='2' fill='%231e120b'/%3E%3Crect x='52' y='44' width='8' height='2' fill='%231e120b'/%3E%3C/svg%3E") 40px calc(100% - 56px) / 80px 56px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' shape-rendering='crispEdges' opacity='0.4'%3E%3Crect x='16' y='20' width='2' height='2' fill='%23e8cba8'/%3E%3Crect x='14' y='22' width='2' height='2' fill='%23e8cba8'/%3E%3Crect x='18' y='22' width='2' height='2' fill='%23e8cba8'/%3E%3Crect x='16' y='24' width='2' height='2' fill='%23e8cba8'/%3E%3Crect x='58' y='54' width='2' height='2' fill='%23e8cba8'/%3E%3C/svg%3E") 0 0 / 80px 80px,
+    linear-gradient(to top, rgba(240, 214, 180, 0.16), transparent 55%);
+  animation: cute-fizz 20s linear infinite;
+}
+
+/* KITTY PAW: tiny paw prints and hearts on lilac */
+:root[data-look="paw"] body::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' shape-rendering='crispEdges' opacity='0.3'%3E%3Crect x='20' y='16' width='4' height='2' fill='%23ffb0d8'/%3E%3Crect x='26' y='16' width='4' height='2' fill='%23ffb0d8'/%3E%3Crect x='20' y='18' width='4' height='2' fill='%23ffb0d8'/%3E%3Crect x='26' y='18' width='4' height='2' fill='%23ffb0d8'/%3E%3Crect x='16' y='20' width='4' height='2' fill='%23ffb0d8'/%3E%3Crect x='30' y='20' width='4' height='2' fill='%23ffb0d8'/%3E%3Crect x='16' y='22' width='4' height='2' fill='%23ffb0d8'/%3E%3Crect x='22' y='22' width='6' height='2' fill='%23ffb0d8'/%3E%3Crect x='30' y='22' width='4' height='2' fill='%23ffb0d8'/%3E%3Crect x='20' y='24' width='10' height='2' fill='%23ffb0d8'/%3E%3Crect x='18' y='26' width='14' height='2' fill='%23ffb0d8'/%3E%3Crect x='18' y='28' width='14' height='2' fill='%23ffb0d8'/%3E%3Crect x='20' y='30' width='4' height='2' fill='%23ffb0d8'/%3E%3Crect x='26' y='30' width='4' height='2' fill='%23ffb0d8'/%3E%3Crect x='76' y='70' width='4' height='2' fill='%23cdbff2'/%3E%3Crect x='82' y='70' width='4' height='2' fill='%23cdbff2'/%3E%3Crect x='76' y='72' width='4' height='2' fill='%23cdbff2'/%3E%3Crect x='82' y='72' width='4' height='2' fill='%23cdbff2'/%3E%3Crect x='72' y='74' width='4' height='2' fill='%23cdbff2'/%3E%3Crect x='86' y='74' width='4' height='2' fill='%23cdbff2'/%3E%3Crect x='72' y='76' width='4' height='2' fill='%23cdbff2'/%3E%3Crect x='78' y='76' width='6' height='2' fill='%23cdbff2'/%3E%3Crect x='86' y='76' width='4' height='2' fill='%23cdbff2'/%3E%3Crect x='76' y='78' width='10' height='2' fill='%23cdbff2'/%3E%3Crect x='74' y='80' width='14' height='2' fill='%23cdbff2'/%3E%3Crect x='74' y='82' width='14' height='2' fill='%23cdbff2'/%3E%3Crect x='76' y='84' width='4' height='2' fill='%23cdbff2'/%3E%3Crect x='82' y='84' width='4' height='2' fill='%23cdbff2'/%3E%3Crect x='85.5' y='18' width='3' height='1.5' fill='%23ff8fc4'/%3E%3Crect x='90' y='18' width='3' height='1.5' fill='%23ff8fc4'/%3E%3Crect x='84' y='19.5' width='10.5' height='1.5' fill='%23ff8fc4'/%3E%3Crect x='84' y='21' width='10.5' height='1.5' fill='%23ff8fc4'/%3E%3Crect x='85.5' y='22.5' width='7.5' height='1.5' fill='%23ff8fc4'/%3E%3Crect x='87' y='24' width='4.5' height='1.5' fill='%23ff8fc4'/%3E%3Crect x='88.5' y='25.5' width='1.5' height='1.5' fill='%23ff8fc4'/%3E%3C/svg%3E") 0 0 / 120px 120px;
+  animation: cute-walk 30s steps(30, end) infinite;
+}
+
+@keyframes cute-drift-96 {
+  to {
+    background-position: 96px 96px, 0 0;
+  }
+}
+
+@keyframes cute-twinkle {
+  50% {
+    background-position: 40px 40px, 60px 0;
+  }
+}
+
+@keyframes cute-rise {
+  to {
+    background-position: 0 -224px, 0 -216px, 0 0;
+  }
+}
+
+@keyframes cute-clouds {
+  to {
+    background-position: calc(100% - 32px) calc(100% - 48px), -400px 0, -90px 0;
+  }
+}
+
+@keyframes cute-fizz {
+  to {
+    background-position: 0 100%, 40px calc(100% - 56px), 0 -160px, 0 0;
+  }
+}
+
+@keyframes cute-walk {
+  to {
+    background-position: 120px -120px;
+  }
+}

@@ -1881,3 +1881,71 @@ button.list-row:active {
 :root:is([data-look="rain"], [data-look="noir"], [data-look="grid"], [data-look="tokyo"]) :is(.wordmark-main, #result, #amount) {
   text-shadow: 0 0 8px color-mix(in srgb, var(--money) 70%, transparent);
 }
+
+/* ---------- font picker ---------- */
+
+.fonts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 8px;
+  padding-bottom: 4px;
+}
+
+.font-opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 64px;
+  padding: 10px;
+  text-align: left;
+  background: var(--control);
+  color: var(--control-text);
+  border: 2px solid var(--edge);
+  box-shadow:
+    inset 2px 2px 0 var(--hi),
+    inset -2px -2px 0 var(--lo),
+    0 4px 0 var(--edge);
+}
+
+.font-opt:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--edge);
+}
+
+.font-opt[aria-checked="true"] {
+  border-color: var(--money);
+}
+
+.font-opt[aria-checked="true"] .font-name {
+  color: var(--money);
+}
+
+.font-sample {
+  font-size: 16px;
+  line-height: 16px;
+  color: var(--money);
+  white-space: nowrap;
+}
+
+.font-name {
+  font-size: 8px;
+  line-height: 8px;
+}
+
+.font-lock {
+  display: none;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--money);
+}
+
+.font-opt[data-locked="true"] .font-lock {
+  display: block;
+}
+
+.font-opt[data-locked="true"] .font-sample {
+  opacity: 0.55;
+}

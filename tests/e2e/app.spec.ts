@@ -497,3 +497,41 @@ test("desktop/web build: every look is unlocked and no store UI is shown", async
   await expect(page.locator('[data-preset="gold"]')).toHaveAttribute("data-locked", "false");
   await expect(page.locator("#support-open")).toHaveCount(0);
 });
+
+test("fonts: AUTO follows the look, pack fonts are locked until bought, a free font can be chosen", async ({
+  page,
+}) => {
+  await page.goto("/?mockStore");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-font", "pixel");
+  await page.locator("#design-open").click();
+  await expect(page.locator('[data-font-id="terminal"]')).toHaveAttribute("data-locked", "true");
+  await expect(page.locator('[data-font-id="pop"]')).toHaveAttribute("data-locked", "true");
+
+  // previewing a look shows its own font
+  await page.locator('[data-preset="strawberry"]').click();
+  await expect(html).toHaveAttribute("data-look", "strawberry");
+  await expect(html).toHaveAttribute("data-font", "pop");
+  await expect(page.locator("#preview-bar")).toContainText("STRAWBERRY");
+  await page.locator("#preview-exit").click();
+  await expect(html).toHaveAttribute("data-font", "pixel");
+
+  // a locked font opens the extras sheet at its pack
+  await page.locator("#design-open").click();
+  await page.locator('[data-font-id="pop"]').click();
+  await expect(page.locator("#support-dialog")).toBeVisible();
+  await page.locator('[data-buy="cute_pack"]').click();
+  await expect(page.locator('[data-buy="cute_pack"]')).toHaveText("OWNED");
+  await page.locator("#support-dialog .close").click();
+
+  // now POP can be picked and sticks across reloads; SYSTEM is always free
+  await page.locator('[data-font-id="pop"]').click();
+  await expect(html).toHaveAttribute("data-font", "pop");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-font", "pop");
+  await page.locator("#design-open").click();
+  await page.locator('[data-font-id="system"]').click();
+  await expect(html).toHaveAttribute("data-font", "system");
+  await page.locator('[data-font-id="auto"]').click();
+  await expect(html).toHaveAttribute("data-font", "pixel");
+});

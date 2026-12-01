@@ -1,4 +1,6 @@
 import "./styles.css";
+import "./theme/cute-looks.css";
+import "./theme/fonts.css";
 import Big from "big.js";
 import { registerSW } from "virtual:pwa-register";
 import { CoinbaseProvider } from "./api/coinbase";
@@ -23,10 +25,13 @@ import {
   loadDesignTheme,
   lookUnlocked,
   saveDesignTheme,
+  type LookTier,
   themeWithCustomFlag,
 } from "./theme/theme";
 import { syncLookEffects } from "./theme/effects";
+import { DEFAULT_FONT, FONTS, LOOK_FONTS, applyFont, isFontId } from "./theme/fonts";
 import {
+  PRODUCT_CUTE,
   PRODUCT_FAN,
   PRODUCT_LOOKS,
   createMockStore,
@@ -68,9 +73,32 @@ const prefs = loadPreferences();
 let designTheme = loadDesignTheme();
 // a paid look whose purchase is gone (refund, new device not yet restored) falls back to NIGHT
 if (!lookUnlocked(designTheme.presetId, store.entitlements())) designTheme = getPresetTheme("default");
-/** Paints a look, including its moving backdrop if it has one. */
-function showLook(theme: DesignTheme) {
+/* Font: AUTO follows the look's own font; any other choice overrides it. */
+const FONT_KEY = "deac-currency-font";
+let fontChoice = (() => {
+  try {
+    const stored = localStorage.getItem(FONT_KEY);
+    return stored && isFontId(stored) ? stored : "auto";
+  } catch {
+    return "auto";
+  }
+})();
+const fontTier = (id: string) => FONTS.find((f) => f.id === id)?.tier ?? "free";
+function fontUnlocked(id: string) {
+  const tier = fontTier(id);
+  const unlocks = store.entitlements();
+  return tier === "free" || (tier === "film" ? unlocks.looksPack : unlocks.cutePack);
+}
+/** The font a look shows with: the chosen one, or the look's own (locked fonts fall back). */
+function fontFor(look: string) {
+  if (fontChoice !== "auto" && fontUnlocked(fontChoice)) return fontChoice;
+  return LOOK_FONTS[look] ?? DEFAULT_FONT;
+}
+
+/** Paints a look, including its font and moving backdrop. */
+function showLook(theme: DesignTheme, ownFont = false) {
   applyTheme(theme);
+  applyFont(ownFont ? (LOOK_FONTS[theme.presetId] ?? DEFAULT_FONT) : fontFor(theme.presetId));
   syncLookEffects(theme.presetId);
 }
 showLook(designTheme);
@@ -258,12 +286,25 @@ const tipCards = tipDestinations
   )
   .join("");
 
+const fontMarkup = [
+  `<button type="button" class="font-opt" role="radio" data-font-id="auto" data-tier="free" aria-label="Font: automatic, each look's own">
+      <span class="font-sample">AUTO</span><span class="font-name">LOOK'S OWN</span>
+    </button>`,
+  ...FONTS.map(
+    ({ id, label, tier }) => `<button type="button" class="font-opt" role="radio" data-font-id="${id}" data-tier="${tier}" aria-label="Font: ${label}">
+      <span class="font-sample" data-sample="${id}">0.0577</span><span class="font-name">${label}</span>${
+        tier === "free" ? "" : `<span class="font-lock" aria-hidden="true">${lockIcon}</span>`
+      }
+    </button>`,
+  ),
+].join("");
+
 const lookMarkup = LOOK_PRESETS.map(({ id, label, tier }) => {
   const t = getPresetTheme(id);
   const lock =
     tier === "free"
       ? ""
-      : `<span class="look-lock" aria-hidden="true">${tier === "fan" ? starIcon : lockIcon}<span>${tier === "fan" ? "FAN" : "PACK"}</span></span>`;
+      : `<span class="look-lock" aria-hidden="true">${tier === "fan" ? starIcon : lockIcon}<span>${{ looks: "FILM", cute: "CUTE", fan: "FAN" }[tier]}</span></span>`;
   return `<button type="button" class="look" role="radio" data-preset="${id}" data-tier="${tier}" data-label="${label}" aria-checked="${designTheme.presetId === id}" aria-label="${label} look">${lock}
       <span class="look-swatch" aria-hidden="true">
         <i style="background:${t.background}"></i><i style="background:${t.control}"></i><i style="background:${t.money}"></i>
@@ -272,6 +313,19 @@ const lookMarkup = LOOK_PRESETS.map(({ id, label, tier }) => {
       <span class="look-lcd" aria-hidden="true" style="background:${t.surface};color:${t.money};border-color:${t.control}">69.78</span>
     </button>`;
 }).join("");
+
+/** A pack card in the Extras sheet: its looks as swatches and a buy button. */
+function packOffer(product: ProductId, title: string, tier: LookTier, kind: string) {
+  const looks = LOOK_PRESETS.filter((l) => l.tier === tier);
+  return `<article class="offer" data-product="${product}">
+        <h3 class="offer-title">${lockIcon}<span>${title}</span></h3>
+        <p class="offer-text">${looks.length} ${kind} WITH THEIR OWN FONTS: ${looks.map((l) => l.label).join(", ")}.</p>
+        <div class="offer-swatches" aria-hidden="true">${looks
+          .map(({ id }) => `<i style="background:${getPresetTheme(id).money}"></i>`)
+          .join("")}</div>
+        <button class="btn offer-buy" type="button" data-buy="${product}">BUY</button>
+      </article>`;
+}
 
 const leg = (
   which: "top" | "bottom",
@@ -390,6 +444,10 @@ app.innerHTML = `
         <h3 id="look-label" class="group-label">LOOK</h3>
         <div class="looks" role="radiogroup" aria-labelledby="look-label">${lookMarkup}</div>
       </section>
+      <section class="group" aria-labelledby="font-label">
+        <h3 id="font-label" class="group-label">FONT</h3>
+        <div class="fonts" role="radiogroup" aria-labelledby="font-label">${fontMarkup}</div>
+      </section>
       ${
         store.billing
           ? `<section class="group" aria-labelledby="support-label">
@@ -440,19 +498,11 @@ app.innerHTML = `
     ${sheetHead("support-title", "EXTRAS", "Close extras")}
     <div class="sheet-body support-body">
       <p class="support-intro">EVERY CONVERSION IS FREE. FOREVER. NO ADS. NO ACCOUNT. THESE ARE EXTRAS.</p>
-      <article class="offer" data-product="${PRODUCT_LOOKS}">
-        <h3 class="offer-title">${lockIcon}<span>LOOKS PACK</span></h3>
-        <p class="offer-text">6 FILM-INSPIRED LOOKS: ${LOOK_PRESETS.filter((l) => l.tier === "looks")
-          .map((l) => l.label)
-          .join(", ")}.</p>
-        <div class="offer-swatches" aria-hidden="true">${LOOK_PRESETS.filter((l) => l.tier === "looks")
-          .map(({ id }) => `<i style="background:${getPresetTheme(id).money}"></i>`)
-          .join("")}</div>
-        <button class="btn offer-buy" type="button" data-buy="${PRODUCT_LOOKS}">BUY</button>
-      </article>
+      ${packOffer(PRODUCT_LOOKS, "FILM PACK", "looks", "FILM-INSPIRED LOOKS")}
+      ${packOffer(PRODUCT_CUTE, "CUTE PACK", "cute", "CUTE LOOKS")}
       <article class="offer offer-fan" data-product="${PRODUCT_FAN}">
         <h3 class="offer-title">${starIcon}<span>MEGA SUPER FAN</span></h3>
-        <p class="offer-text">EVERY LOOK, THE GOLDEN TICKET LOOK ONLY FANS GET, AND A SUPER FAN BADGE. A BIG THANK YOU THAT KEEPS THIS APP GOING.</p>
+        <p class="offer-text">EVERY PACK, EVERY FONT, THE GOLDEN TICKET LOOK ONLY FANS GET, AND A SUPER FAN BADGE. A BIG THANK YOU THAT KEEPS THIS APP GOING.</p>
         <button class="btn offer-buy" type="button" data-buy="${PRODUCT_FAN}">BUY</button>
       </article>
       <p id="support-message" class="support-message" role="status" aria-live="polite"></p>
@@ -1468,13 +1518,19 @@ function commitTheme(next: DesignTheme) {
 
 function syncDesignControls() {
   const unlocks = store.entitlements();
+  designDialog.querySelectorAll<HTMLButtonElement>("[data-font-id]").forEach((btn) => {
+    const id = btn.dataset.fontId!;
+    const locked = id !== "auto" && !fontUnlocked(id);
+    btn.dataset.locked = String(locked);
+    btn.setAttribute("aria-checked", String(id === fontChoice));
+  });
   designDialog.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
     const locked = !lookUnlocked(btn.dataset.preset as DesignTheme["presetId"], unlocks);
     btn.dataset.locked = String(locked);
     btn.setAttribute("aria-checked", String(btn.dataset.preset === designTheme.presetId));
     btn.setAttribute(
       "aria-label",
-      `${btn.dataset.label} look${locked ? `, locked, ${btn.dataset.tier === "fan" ? "Mega Super Fan" : "Looks Pack"}` : ""}`,
+      `${btn.dataset.label} look${locked ? `, locked, ${{ looks: "Film Pack", cute: "Cute Pack", fan: "Mega Super Fan" }[btn.dataset.tier as "looks" | "cute" | "fan"]}. Tap to preview` : ""}`,
     );
   });
 }
@@ -1499,18 +1555,44 @@ designDialog.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) 
   });
 });
 byId("settings-refresh").addEventListener("click", () => void refreshByUser());
+designDialog.querySelectorAll<HTMLButtonElement>("[data-font-id]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const id = btn.dataset.fontId!;
+    if (btn.dataset.locked === "true") {
+      openSupport(btn.dataset.tier === "cute" ? PRODUCT_CUTE : PRODUCT_LOOKS);
+      return;
+    }
+    fontChoice = id;
+    try {
+      if (id === "auto") localStorage.removeItem(FONT_KEY);
+      else localStorage.setItem(FONT_KEY, id);
+    } catch {
+      /* ignore */
+    }
+    showLook(designTheme);
+    syncDesignControls();
+    fitInput(amount);
+    fitInput(result);
+  });
+});
 
 /* ---------- extras (in-app purchases) ---------- */
 
 function renderEntitlements() {
-  const { looksPack, superFan } = store.entitlements();
+  const { looksPack, cutePack, superFan } = store.entitlements();
   byId("fan-badge").hidden = !(store.billing && superFan);
   // a refunded look goes back to NIGHT
   if (!lookUnlocked(designTheme.presetId, store.entitlements())) commitTheme(getPresetTheme("default"));
   syncDesignControls();
   if (!supportDialog) return;
-  byId("support-summary").textContent = superFan ? "SUPER FAN" : looksPack ? "LOOKS PACK" : "";
-  const owned: Record<ProductId, boolean> = { looks_pack: looksPack, mega_super_fan: superFan };
+  byId("support-summary").textContent = superFan
+    ? "SUPER FAN"
+    : [looksPack && "FILM", cutePack && "CUTE"].filter(Boolean).join(" + ");
+  const owned: Record<ProductId, boolean> = {
+    looks_pack: looksPack,
+    cute_pack: cutePack,
+    mega_super_fan: superFan,
+  };
   for (const { id, price } of store.products()) {
     const button = supportDialog.querySelector<HTMLButtonElement>(`[data-buy="${id}"]`)!;
     button.disabled = owned[id];
@@ -1542,11 +1624,13 @@ const closeSupport = () => {
 /* ---------- try a locked look before buying ---------- */
 
 const previewProduct = (id: DesignTheme["presetId"]): ProductId =>
-  LOOK_PRESETS.find((l) => l.id === id)?.tier === "fan" ? PRODUCT_FAN : PRODUCT_LOOKS;
+  ({ looks: PRODUCT_LOOKS, cute: PRODUCT_CUTE, fan: PRODUCT_FAN, free: PRODUCT_LOOKS } as const)[
+    LOOK_PRESETS.find((l) => l.id === id)?.tier ?? "free"
+  ];
 
 function startPreview(id: Exclude<DesignTheme["presetId"], "custom">) {
   previewLook = id;
-  showLook(getPresetTheme(id));
+  showLook(getPresetTheme(id), true); // a preview shows the look as it comes, font included
   designDialog.close();
   const label = LOOK_PRESETS.find((l) => l.id === id)?.label ?? "";
   byId("preview-name").textContent = label;

@@ -75,6 +75,13 @@ export type DesignPresetId =
   | "grid"
   | "spice"
   | "tokyo"
+  // Cute Pack
+  | "strawberry"
+  | "lemon"
+  | "bubblegum"
+  | "sleepy"
+  | "boba"
+  | "paw"
   // Mega Super Fan
   | "gold"
   | "custom";

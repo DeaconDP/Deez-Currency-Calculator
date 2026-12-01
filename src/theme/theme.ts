@@ -1,4 +1,5 @@
 import type { DesignFont, DesignPresetId, DesignTheme } from "../types";
+import { CUTE_EXTRAS, CUTE_LABELS, CUTE_LOOK_IDS, CUTE_PALETTES } from "./cute-looks";
 
 // v2: 2026-11 redesign; v1 custom themes (white controls, radii) are dropped.
 const THEME_KEY = "deac-currency-design-v2";
@@ -16,6 +17,7 @@ const NAMED_PRESETS: Exclude<DesignPresetId, "custom">[] = [
   "grid",
   "spice",
   "tokyo",
+  ...CUTE_LOOK_IDS,
   "gold",
 ];
 
@@ -169,6 +171,9 @@ export const DESIGN_PRESETS: Record<
     error: "#ffd23f",
     focus: "#ff2a2a",
   },
+  ...(Object.fromEntries(
+    CUTE_LOOK_IDS.map((id) => [id, { ...DEFAULT_DESIGN_THEME, ...CUTE_PALETTES[id], presetId: id }]),
+  ) as Record<(typeof CUTE_LOOK_IDS)[number], DesignTheme>),
   gold: {
     ...DEFAULT_DESIGN_THEME,
     presetId: "gold",
@@ -354,6 +359,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--live": "#ff2a2a",
     "--warn": "#ffd23f",
   },
+  ...CUTE_EXTRAS,
   gold: {
     "--edge": "#000000",
     "--hi": "rgba(255, 226, 122, 0.2)",
@@ -365,7 +371,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
 };
 
 /** Who can use a look: everyone, Looks Pack owners, or Mega Super Fans. */
-export type LookTier = "free" | "looks" | "fan";
+export type LookTier = "free" | "looks" | "cute" | "fan";
 
 /** Presets offered in Settings, with their display names and tier. */
 export const LOOK_PRESETS: {
@@ -384,6 +390,8 @@ export const LOOK_PRESETS: {
   { id: "grid", label: "THE GRID", tier: "looks" },
   { id: "spice", label: "SPICE DUNES", tier: "looks" },
   { id: "tokyo", label: "NEO TOKYO", tier: "looks" },
+  // Cute Pack: original kawaii looks
+  ...CUTE_LOOK_IDS.map((id) => ({ id, label: CUTE_LABELS[id], tier: "cute" as const })),
   { id: "gold", label: "GOLDEN TICKET", tier: "fan" },
 ];
 
@@ -394,10 +402,13 @@ export function lookTier(id: DesignPresetId): LookTier {
 /** Whether a look can be used with the given unlocks. */
 export function lookUnlocked(
   id: DesignPresetId,
-  unlocks: { looksPack: boolean; superFan: boolean },
+  unlocks: { looksPack: boolean; cutePack: boolean; superFan: boolean },
 ): boolean {
   const tier = lookTier(id);
-  return tier === "free" || (tier === "looks" ? unlocks.looksPack : unlocks.superFan);
+  if (tier === "free") return true;
+  if (tier === "looks") return unlocks.looksPack;
+  if (tier === "cute") return unlocks.cutePack;
+  return unlocks.superFan;
 }
 
 export function applyTheme(
