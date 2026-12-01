@@ -68,6 +68,15 @@ export type DesignPresetId =
   | "high-contrast"
   | "soft"
   | "neon"
+  // Looks Pack
+  | "sunset"
+  | "ice"
+  | "vapor"
+  | "terminal"
+  | "paper"
+  | "candy"
+  // Mega Super Fan
+  | "gold"
   | "custom";
 
 export interface DesignTheme {

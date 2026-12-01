@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile-iap",
+  "description": "In-app purchases (Looks Pack, Mega Super Fan) on iOS and Android",
+  "platforms": ["iOS", "android"],
+  "windows": ["main"],
+  "permissions": ["iap:default"]
+}

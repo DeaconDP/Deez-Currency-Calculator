@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@choochmeque/tauri-plugin-iap-api':
+        specifier: 0.10.0-rc.10
+        version: 0.10.0-rc.10
       '@tauri-apps/api':
         specifier: ^2.12.4
         version: 2.12.4
@@ -554,6 +557,9 @@ packages:
   '@babel/types@7.29.8':
     resolution: {integrity: sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg==}
     engines: {node: '>=6.9.0'}
+
+  '@choochmeque/tauri-plugin-iap-api@0.10.0-rc.10':
+    resolution: {integrity: sha512-tbgNvvSMb+gonQTWB00Hr+okbN+d4W0yAn5+EbbLClVBe/SsmDIkdj4AS78uWtUC45pPDpzJlkJjGQ7i7V+CgQ==}
 
   '@esbuild/aix-ppc64@0.25.12':
     resolution: {integrity: sha512-Hhmwd6CInZ3dwpuGTF8fJG6yoWmsToE+vYgD4nytZVxcu1ulHpUQRAB1UJ8+N1Am3Mz4+xOByoQoSZf4D+CpkA==}
@@ -2793,6 +2799,10 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
+
+  '@choochmeque/tauri-plugin-iap-api@0.10.0-rc.10':
+    dependencies:
+      '@tauri-apps/api': 2.12.4
 
   '@esbuild/aix-ppc64@0.25.12':
     optional: true

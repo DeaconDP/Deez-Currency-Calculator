@@ -1559,3 +1559,164 @@ button.list-row:active {
 :root[data-look="high-contrast"] .pair-chip .icon-arrow {
   color: var(--control-text);
 }
+
+/* ---------- extras: locked looks, fan badge, support sheet ---------- */
+
+.look {
+  position: relative;
+}
+
+.look-lock {
+  display: none;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  align-items: center;
+  gap: 4px;
+  color: var(--money);
+  font-size: 8px;
+  line-height: 8px;
+}
+
+.look[data-locked="true"] .look-lock {
+  display: inline-flex;
+}
+
+.look[data-locked="true"] :is(.look-swatch, .look-lcd) {
+  opacity: 0.55;
+}
+
+.icon-lock {
+  width: 8px;
+  height: 8px;
+}
+
+.look-lock .icon-star {
+  width: 8px;
+  height: 8px;
+}
+
+.fan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 4px 6px 2px;
+  background: var(--money);
+  color: var(--background);
+  border: 2px solid var(--edge);
+  font-size: 8px;
+  line-height: 8px;
+  white-space: nowrap;
+}
+
+.fan-badge[hidden] {
+  display: none;
+}
+
+.fan-badge .icon-star {
+  width: 8px;
+  height: 8px;
+}
+
+.support-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.support-intro,
+.support-message {
+  margin: 0;
+  font-size: 8px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.support-message:empty {
+  display: none;
+}
+
+.support-message {
+  color: var(--money);
+}
+
+.offer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface);
+  border: 2px solid var(--edge);
+  box-shadow:
+    inset 2px 2px 0 var(--hi),
+    0 4px 0 var(--edge);
+}
+
+.offer-fan {
+  border-color: var(--money);
+}
+
+.offer-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--money);
+  font-size: 16px;
+  line-height: 16px;
+  font-weight: 400;
+}
+
+.offer-title .px-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.offer-text {
+  margin: 0;
+  font-size: 8px;
+  line-height: 16px;
+}
+
+.offer-swatches {
+  display: flex;
+}
+
+.offer-swatches i {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--edge);
+}
+
+.offer-swatches i + i {
+  margin-left: -2px;
+}
+
+.offer-buy {
+  align-self: stretch;
+  font-size: 16px;
+}
+
+.offer[data-owned] .offer-buy {
+  background: transparent;
+  color: var(--money);
+  box-shadow: none;
+}
+
+.support-restore {
+  align-self: center;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.wordmark-sub {
+  white-space: nowrap;
+}
