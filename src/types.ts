@@ -68,13 +68,13 @@ export type DesignPresetId =
   | "high-contrast"
   | "soft"
   | "neon"
-  // Looks Pack
-  | "sunset"
-  | "ice"
-  | "vapor"
-  | "terminal"
-  | "paper"
-  | "candy"
+  // Looks Pack (film-inspired, original names)
+  | "rain"
+  | "mecha"
+  | "noir"
+  | "grid"
+  | "spice"
+  | "tokyo"
   // Mega Super Fan
   | "gold"
   | "custom";

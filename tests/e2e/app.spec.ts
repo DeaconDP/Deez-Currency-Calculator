@@ -433,33 +433,62 @@ test("credits the maker on the main screen and in Settings", async ({ page }) =>
   await expect(page.locator("#design-dialog")).toContainText("DEAC.ONLINE @ WORLDBUILD.IO");
 });
 
-test("freemium: paid looks are locked, buying unlocks them, Mega Super Fan adds GOLD and a badge", async ({
+test("freemium: a locked look previews live, reverts on BACK, and is kept once bought", async ({
   page,
 }) => {
   await page.goto("/?mockStore");
+  const html = page.locator("html");
   await expect(page.locator("#fan-badge")).toBeHidden();
   await page.locator("#design-open").click();
-  const vapor = page.locator('[data-preset="vapor"]');
-  await expect(vapor).toHaveAttribute("data-locked", "true");
+  const rain = page.locator('[data-preset="rain"]');
+  await expect(rain).toHaveAttribute("data-locked", "true");
   await expect(page.locator('[data-preset="default"]')).toHaveAttribute("data-locked", "false");
 
-  // a locked look opens the extras sheet instead of applying
-  await vapor.click();
+  // tapping a locked look tries it on: settings close, the look shows, a preview bar offers it
+  await rain.click();
+  await expect(html).toHaveAttribute("data-look", "rain");
+  const bar = page.locator("#preview-bar");
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText("DIGITAL RAIN");
+  await expect(page.locator("#preview-unlock")).toHaveText("UNLOCK $1.99");
+
+  // BACK reverts, and nothing was saved
+  await page.locator("#preview-exit").click();
+  await expect(html).toHaveAttribute("data-look", "default");
+  await expect(bar).toBeHidden();
+
+  // opening Settings also ends a preview
+  await page.locator("#design-open").click();
+  await page.locator('[data-preset="noir"]').click();
+  await expect(html).toHaveAttribute("data-look", "noir");
+  await page.locator("#design-open").click();
+  await expect(html).toHaveAttribute("data-look", "default");
+  await page.locator("#design-dialog .close").click();
+
+  // a reload never keeps an unpaid preview
+  await page.locator("#design-open").click();
+  await page.locator('[data-preset="grid"]').click();
+  await page.reload();
+  await expect(html).toHaveAttribute("data-look", "default");
+
+  // UNLOCK → buy → the previewed look stays
+  await page.locator("#design-open").click();
+  await page.locator('[data-preset="rain"]').click();
+  await page.locator("#preview-unlock").click();
   const extras = page.locator("#support-dialog");
   await expect(extras).toBeVisible();
-  await expect(page.locator("html")).not.toHaveAttribute("data-look", "vapor");
-  await expect(extras.getByRole("button", { name: "BUY $1.99" })).toBeVisible();
-
   await extras.locator('[data-buy="looks_pack"]').click();
-  await expect(extras.locator('[data-buy="looks_pack"]')).toHaveText("OWNED");
-  await extras.locator('[data-buy="mega_super_fan"]').click();
-  await expect(page.locator("html")).toHaveAttribute("data-look", "gold");
-  await expect(page.locator("#fan-badge")).toBeVisible();
-
-  // survives a reload (cached entitlements)
+  await expect(bar).toBeHidden();
+  await expect(html).toHaveAttribute("data-look", "rain");
   await page.reload();
+  await expect(html).toHaveAttribute("data-look", "rain");
+
+  // Mega Super Fan: GOLDEN TICKET and the badge
+  await page.locator("#design-open").click();
+  await page.locator("#support-open").click();
+  await extras.locator('[data-buy="mega_super_fan"]').click();
+  await expect(html).toHaveAttribute("data-look", "gold");
   await expect(page.locator("#fan-badge")).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-look", "gold");
 });
 
 test("desktop/web build: every look is unlocked and no store UI is shown", async ({ page }) => {

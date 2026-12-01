@@ -1720,3 +1720,164 @@ button.list-row:active {
 .wordmark-sub {
   white-space: nowrap;
 }
+
+/* ---------- try-before-you-buy preview ---------- */
+
+.preview-bar {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 448px;
+  margin: 0 auto;
+  padding: 8px 8px 8px 12px;
+  background: var(--surface);
+  border: 2px solid var(--money);
+  box-shadow: 0 4px 0 var(--edge);
+  animation: preview-in 0.18s steps(3) both;
+}
+
+.preview-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.preview-kicker {
+  font-size: 8px;
+  line-height: 8px;
+  color: var(--muted);
+  animation: blink 1s steps(1) infinite;
+}
+
+.preview-label b {
+  font-weight: 400;
+  font-size: 8px;
+  line-height: 8px;
+  color: var(--money);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-unlock {
+  background: var(--money);
+  color: var(--background);
+}
+
+:root[data-preview] .shell {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
+}
+
+@keyframes preview-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- film looks: signature backdrops ---------- */
+
+/* the shell sits above the backdrop layer; sheets are in the top layer anyway */
+.shell {
+  position: relative;
+  z-index: 1;
+}
+
+.look-fx,
+:root:is([data-look="mecha"], [data-look="noir"], [data-look="grid"], [data-look="spice"], [data-look="tokyo"], [data-look="gold"]) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* DIGITAL RAIN: falling code (canvas from effects.ts), dimmed behind the panels */
+.look-fx {
+  opacity: 0.4;
+  image-rendering: pixelated;
+}
+
+/* MECHA: hazard stripes along the top of each panel */
+:root[data-look="mecha"] body::after {
+  background: radial-gradient(circle at 50% 0%, rgba(140, 255, 63, 0.1), transparent 60%);
+}
+
+:root[data-look="mecha"] :is(.panel, .status) {
+  border-top: 8px solid transparent;
+  border-image: repeating-linear-gradient(135deg, #ff8a1f 0 8px, #000 8px 16px) 8 0 0 0;
+}
+
+/* NEON NOIR: slanted rain over a city glow */
+:root[data-look="noir"] body::after {
+  background:
+    repeating-linear-gradient(104deg, transparent 0 30px, rgba(46, 230, 255, 0.09) 30px 32px),
+    linear-gradient(to top, rgba(255, 62, 165, 0.16), transparent 45%);
+  background-size: 100% 200%, 100% 100%;
+  animation: noir-rain 1.6s linear infinite;
+}
+
+@keyframes noir-rain {
+  to {
+    background-position: -40px 200%, 0 0;
+  }
+}
+
+/* THE GRID: glowing floor of light-lines */
+:root[data-look="grid"] body::after {
+  background:
+    linear-gradient(rgba(0, 229, 255, 0.16) 2px, transparent 2px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgba(0, 229, 255, 0.16) 2px, transparent 2px) 0 0 / 32px 32px;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 70%);
+  mask-image: linear-gradient(to top, #000, transparent 70%);
+}
+
+/* SPICE DUNES: low sun over sand */
+:root[data-look="spice"] body::after {
+  background:
+    radial-gradient(circle at 80% 18%, rgba(242, 160, 61, 0.22), transparent 30%),
+    repeating-radial-gradient(ellipse 160% 60% at 50% 120%, rgba(242, 160, 61, 0.07) 0 20px, transparent 20px 56px);
+}
+
+/* NEO TOKYO: red glow and CRT scanlines */
+:root[data-look="tokyo"] body::after {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 4px),
+    radial-gradient(circle at 50% 105%, rgba(255, 42, 42, 0.32), transparent 55%);
+}
+
+/* GOLDEN TICKET: a slow shimmer */
+:root[data-look="gold"] body::after {
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 226, 122, 0.12) 50%, transparent 65%);
+  background-size: 300% 100%;
+  animation: gold-shine 6s ease-in-out infinite;
+}
+
+@keyframes gold-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* neon looks glow */
+:root:is([data-look="rain"], [data-look="noir"], [data-look="grid"], [data-look="tokyo"]) :is(.wordmark-main, #result, #amount) {
+  text-shadow: 0 0 8px color-mix(in srgb, var(--money) 70%, transparent);
+}

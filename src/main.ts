@@ -25,6 +25,7 @@ import {
   saveDesignTheme,
   themeWithCustomFlag,
 } from "./theme/theme";
+import { syncLookEffects } from "./theme/effects";
 import {
   PRODUCT_FAN,
   PRODUCT_LOOKS,
@@ -67,7 +68,14 @@ const prefs = loadPreferences();
 let designTheme = loadDesignTheme();
 // a paid look whose purchase is gone (refund, new device not yet restored) falls back to NIGHT
 if (!lookUnlocked(designTheme.presetId, store.entitlements())) designTheme = getPresetTheme("default");
-applyTheme(designTheme);
+/** Paints a look, including its moving backdrop if it has one. */
+function showLook(theme: DesignTheme) {
+  applyTheme(theme);
+  syncLookEffects(theme.presetId);
+}
+showLook(designTheme);
+/** A locked look being tried on. Never saved; reverts unless it's bought. */
+let previewLook: Exclude<DesignTheme["presetId"], "custom"> | null = null;
 let table: RateTable | null = null;
 let status: AppStatus = "loading";
 let lastError = "None";
@@ -434,7 +442,9 @@ app.innerHTML = `
       <p class="support-intro">EVERY CONVERSION IS FREE. FOREVER. NO ADS. NO ACCOUNT. THESE ARE EXTRAS.</p>
       <article class="offer" data-product="${PRODUCT_LOOKS}">
         <h3 class="offer-title">${lockIcon}<span>LOOKS PACK</span></h3>
-        <p class="offer-text">6 MORE LOOKS: SUNSET, ICE, VAPOR, TERMINAL, PAPER, CANDY.</p>
+        <p class="offer-text">6 FILM-INSPIRED LOOKS: ${LOOK_PRESETS.filter((l) => l.tier === "looks")
+          .map((l) => l.label)
+          .join(", ")}.</p>
         <div class="offer-swatches" aria-hidden="true">${LOOK_PRESETS.filter((l) => l.tier === "looks")
           .map(({ id }) => `<i style="background:${getPresetTheme(id).money}"></i>`)
           .join("")}</div>
@@ -442,7 +452,7 @@ app.innerHTML = `
       </article>
       <article class="offer offer-fan" data-product="${PRODUCT_FAN}">
         <h3 class="offer-title">${starIcon}<span>MEGA SUPER FAN</span></h3>
-        <p class="offer-text">EVERY LOOK, THE GOLD LOOK ONLY FANS GET, AND A SUPER FAN BADGE. A BIG THANK YOU THAT KEEPS THIS APP GOING.</p>
+        <p class="offer-text">EVERY LOOK, THE GOLDEN TICKET LOOK ONLY FANS GET, AND A SUPER FAN BADGE. A BIG THANK YOU THAT KEEPS THIS APP GOING.</p>
         <button class="btn offer-buy" type="button" data-buy="${PRODUCT_FAN}">BUY</button>
       </article>
       <p id="support-message" class="support-message" role="status" aria-live="polite"></p>
@@ -465,6 +475,11 @@ app.innerHTML = `
       </div>
     </div>
   </dialog>
+  <aside id="preview-bar" class="preview-bar" hidden>
+    <span class="preview-label"><span class="preview-kicker">PREVIEW</span><b id="preview-name"></b></span>
+    <button id="preview-unlock" class="btn preview-unlock" type="button">UNLOCK</button>
+    <button id="preview-exit" class="btn" type="button" aria-label="End preview and go back to your look">BACK</button>
+  </aside>
   <aside id="update-toast" hidden>NEW VERSION READY <button id="update-app" class="btn" type="button">UPDATE</button></aside>`;
 
 /* ---------- elements ---------- */
@@ -1446,7 +1461,7 @@ if (tipDialog) {
 
 function commitTheme(next: DesignTheme) {
   designTheme = themeWithCustomFlag(next);
-  applyTheme(designTheme);
+  showLook(designTheme);
   saveDesignTheme(designTheme);
   syncDesignControls();
 }
@@ -1466,6 +1481,7 @@ function syncDesignControls() {
 
 wireSheet(designDialog);
 designOpen.addEventListener("click", () => {
+  endPreview();
   syncDesignControls();
   renderStatus();
   designDialog.showModal();
@@ -1476,7 +1492,7 @@ designDialog.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) 
     const id = btn.dataset.preset as Exclude<DesignTheme["presetId"], "custom"> | undefined;
     if (!id) return;
     if (btn.dataset.locked === "true") {
-      openSupport(btn.dataset.tier === "fan" ? PRODUCT_FAN : PRODUCT_LOOKS);
+      startPreview(id);
       return;
     }
     commitTheme(getPresetTheme(id));
@@ -1518,9 +1534,53 @@ function openSupport(focus?: ProductId) {
 
 const closeSupport = () => {
   supportDialog?.close();
+  if (previewLook) return; // back to the look being tried on
   syncDesignControls();
   designDialog.showModal();
 };
+
+/* ---------- try a locked look before buying ---------- */
+
+const previewProduct = (id: DesignTheme["presetId"]): ProductId =>
+  LOOK_PRESETS.find((l) => l.id === id)?.tier === "fan" ? PRODUCT_FAN : PRODUCT_LOOKS;
+
+function startPreview(id: Exclude<DesignTheme["presetId"], "custom">) {
+  previewLook = id;
+  showLook(getPresetTheme(id));
+  designDialog.close();
+  const label = LOOK_PRESETS.find((l) => l.id === id)?.label ?? "";
+  byId("preview-name").textContent = label;
+  const price = store.products().find((p) => p.id === previewProduct(id))?.price;
+  byId("preview-unlock").textContent = price ? `UNLOCK ${price}` : "UNLOCK";
+  byId("preview-bar").hidden = false;
+  document.documentElement.dataset.preview = "on";
+  say(`Previewing the ${label} look. Unlock to keep it, or go back.`);
+}
+
+/** Back to the look the user owns. */
+function endPreview() {
+  if (!previewLook) return;
+  previewLook = null;
+  byId("preview-bar").hidden = true;
+  delete document.documentElement.dataset.preview;
+  showLook(designTheme);
+}
+
+/** Keeps the previewed look for good (after it was bought). */
+function keepPreview() {
+  const id = previewLook;
+  if (!id || !lookUnlocked(id, store.entitlements())) return false;
+  previewLook = null;
+  byId("preview-bar").hidden = true;
+  delete document.documentElement.dataset.preview;
+  commitTheme(getPresetTheme(id));
+  return true;
+}
+
+byId("preview-exit").addEventListener("click", endPreview);
+byId("preview-unlock").addEventListener("click", () => {
+  if (previewLook) openSupport(previewProduct(previewLook));
+});
 
 async function restorePurchases(statusEl: HTMLElement) {
   statusEl.textContent = "CHECKING…";
@@ -1559,7 +1619,8 @@ if (supportDialog) {
         cancelled: "",
         failed: "COULD NOT REACH THE STORE. TRY AGAIN.",
       }[outcome];
-      if (outcome === "purchased" && id === PRODUCT_FAN) commitTheme(getPresetTheme("gold"));
+      if (outcome === "purchased" && !keepPreview() && id === PRODUCT_FAN)
+        commitTheme(getPresetTheme("gold"));
       if (outcome === "purchased") log(`Purchased ${id}`);
       renderEntitlements();
     });
@@ -1596,6 +1657,7 @@ if (isTauri && tauriPlatform === "android") {
       ];
       const open = sheets.find(([d]) => d?.open);
       if (open) return open[1]();
+      if (previewLook) return endPreview();
       const active = document.activeElement;
       if (active === amount || active === result) return (active as HTMLInputElement).blur();
       void exit(0);
@@ -1672,7 +1734,8 @@ window.addEventListener("offline", () => {
   renderStatus();
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") return;
+  // leaving the app ends a preview: the look isn't theirs until they buy it
+  if (document.visibilityState !== "visible") return endPreview();
   applyTextSize(); // the iOS text size may have changed meanwhile
   if (table && !isFresh(table.fetchedAt)) void loadRates();
   else renderStatus();
