@@ -1,7 +1,7 @@
 {
   "name": "deez-currency-calculator",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,7 +17,8 @@
     "format": "prettier --write ."
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.12.4",
+    "@choochmeque/tauri-plugin-iap-api": "0.10.0-rc.10",
+    "@tauri-apps/api": "^2.13.0",
     "big.js": "^7.0.1"
   },
   "devDependencies": {

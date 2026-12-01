@@ -11,23 +11,29 @@ Commands:
                            production needs --yes-production
   listing                  push store/play/en-US text + contact details; --images also replaces the icon,
                            feature graphic and phone screenshots from store/play/images
+  products                 create/update the one-time in-app products from store/iap.toml (same product IDs
+                           as the App Store) via monetization.onetimeproducts, then activate their purchase
+                           option. Base price from price_usd (Play converts every region), per-region
+                           overrides from play_region_prices. Dry run prints the diff only.
 
-Auth: the owner's gcloud application-default credentials. The access token comes from
-`gcloud auth application-default print-access-token` and is never printed. Every call carries
-`x-goog-user-project: <quota_project_id>` from ~/.config/gcloud/application_default_credentials.json;
-without it Play answers 403. ADC must have been created with the androidpublisher scope:
-  gcloud auth application-default login \
-    --scopes=https://www.googleapis.com/auth/androidpublisher,https://www.googleapis.com/auth/cloud-platform
+Auth: the shared Play service account ~/.config/coh-release/play-service-account.json (override with
+PLAY_SERVICE_ACCOUNT). A JWT is signed with `openssl dgst -sha256 -sign` (the private key goes to openssl
+through a pipe, never to disk or the terminal) and swapped for an access token at the account's token_uri.
+The account holds account-level Admin in Play Console. If Play says "The caller does not have permission",
+that Admin tick is missing.
 
 Examples:
   python3 scripts/play-upload.py status
   python3 scripts/play-upload.py upload --track internal --aab build/android/DeacsCurrencyConverter-1.0.3-10004.aab
   python3 scripts/play-upload.py upload --track internal --aab build/android/... --apply
   python3 scripts/play-upload.py listing --images --apply
+  python3 scripts/play-upload.py products            # dry run: shows what would be created/changed
+  python3 scripts/play-upload.py products --apply
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import mimetypes
@@ -35,6 +41,8 @@ import os
 import struct
 import subprocess
 import sys
+import time
+import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -45,13 +53,18 @@ from typing import Any
 PACKAGE = "com.worldbuildio.currencyconverter"
 API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 UPLOAD_API = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications"
-ADC_FILE = Path(os.environ.get("CLOUDSDK_CONFIG", Path.home() / ".config/gcloud")) / "application_default_credentials.json"
+SERVICE_ACCOUNT = Path(os.environ.get("PLAY_SERVICE_ACCOUNT",
+                                     Path.home() / ".config/coh-release/play-service-account.json"))
+SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 REPO = Path(__file__).resolve().parents[1]
 PLAY_DIR = REPO / "store/play"
 LANGUAGE = "en-US"
 TRACKS = ("internal", "alpha", "beta", "production")
 LIVE_STATUSES = ("completed", "inProgress", "halted")
 LIMITS = {"title": 30, "shortDescription": 80, "fullDescription": 4000}
+IAP_FILE = REPO / "store/iap.toml"
+PRODUCT_LIMITS = {"title": 55, "description": 200}  # OneTimeProductListing
+PURCHASE_OPTION = "buy"  # the single "buy" purchase option per product (legacy-compatible for older Billing Library)
 
 
 class ApiError(Exception):
@@ -64,33 +77,57 @@ class ApiError(Exception):
 # --------------------------------------------------------------------------------------------------
 # Auth + HTTP
 # --------------------------------------------------------------------------------------------------
-def quota_project() -> str:
-    env = os.environ.get("PLAY_QUOTA_PROJECT")
-    if env:
-        return env
+def _b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def _rs256(key_pem: str, message: bytes) -> bytes:
+    """Sign with openssl; the key travels through a pipe fd so it never touches disk or argv."""
+    r, w = os.pipe()
     try:
-        data = json.loads(ADC_FILE.read_text())
-    except (OSError, ValueError) as e:
-        raise SystemExit(f"Can't read {ADC_FILE} ({e}). Run: gcloud auth application-default login "
-                         "--scopes=https://www.googleapis.com/auth/androidpublisher,"
-                         "https://www.googleapis.com/auth/cloud-platform")
-    project = data.get("quota_project_id")
-    if not project:
-        raise SystemExit(f"No quota_project_id in {ADC_FILE}. Run: gcloud auth application-default "
-                         "set-quota-project <project-with-androidpublisher-API-enabled>")
-    return project
+        proc = subprocess.Popen(["openssl", "dgst", "-sha256", "-sign", f"/dev/fd/{r}"],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                pass_fds=(r,))
+    except FileNotFoundError:
+        os.close(r)
+        os.close(w)
+        raise SystemExit("openssl not found on PATH (needed to sign the service-account JWT).")
+    os.close(r)
+    with os.fdopen(w, "w") as f:
+        f.write(key_pem)
+    out, err = proc.communicate(message, timeout=60)
+    if proc.returncode != 0 or not out:
+        raise SystemExit(f"openssl could not sign the service-account JWT: {err.decode(errors='replace').strip()}")
+    return out
 
 
 def access_token() -> str:
     try:
-        out = subprocess.run(["gcloud", "auth", "application-default", "print-access-token"],
-                             capture_output=True, text=True, timeout=60)
-    except FileNotFoundError:
-        raise SystemExit("gcloud not found on PATH.")
-    if out.returncode != 0 or not out.stdout.strip():
-        # stderr from gcloud never contains the token
-        raise SystemExit(f"gcloud could not mint an access token:\n{out.stderr.strip()}")
-    return out.stdout.strip()
+        sa = json.loads(SERVICE_ACCOUNT.read_text())
+        email, key = sa["client_email"], sa["private_key"]
+        token_uri = sa.get("token_uri", "https://oauth2.googleapis.com/token")
+    except (OSError, ValueError, KeyError) as e:
+        raise SystemExit(f"Can't read the Play service account {SERVICE_ACCOUNT} ({type(e).__name__}).")
+    now = int(time.time())
+    header = _b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
+    claims = _b64url(json.dumps({"iss": email, "scope": SCOPE, "aud": token_uri,
+                                 "iat": now, "exp": now + 3600}).encode())
+    signing_input = f"{header}.{claims}".encode()
+    jwt = f"{header}.{claims}.{_b64url(_rs256(key, signing_input))}"
+    body = urllib.parse.urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                                   "assertion": jwt}).encode()
+    req = urllib.request.Request(token_uri, data=body, method="POST",
+                                 headers={"Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            token = json.loads(resp.read()).get("access_token")
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"Token exchange failed: HTTP {e.code} {_error_message(e.read())}")
+    except urllib.error.URLError as e:
+        raise SystemExit(f"Network error fetching an access token: {e.reason}")
+    if not token:
+        raise SystemExit("Token exchange returned no access_token.")
+    return token
 
 
 def _error_message(raw: bytes) -> str:
@@ -109,13 +146,11 @@ class Play:
         self.package = package
         self.apply = apply
         self._token: str | None = None
-        self._project: str | None = None
 
     def _headers(self) -> dict:
         if self._token is None:
-            self._project = quota_project()
             self._token = access_token()
-        return {"Authorization": f"Bearer {self._token}", "x-goog-user-project": self._project}
+        return {"Authorization": f"Bearer {self._token}"}
 
     def call(self, method: str, path: str, *, write: bool, upload: bool = False, params: dict | None = None,
              body: Any = None, data: bytes | None = None, content_type: str | None = None,
@@ -354,6 +389,115 @@ def cmd_listing(play: Play, args) -> int:
     return 0
 
 
+def _money(currency: str, amount: str) -> dict:
+    units, _, frac = amount.partition(".")
+    return {"currencyCode": currency, "units": str(int(units)), "nanos": int((frac + "000000000")[:9])}
+
+
+def _money_str(m: dict | None) -> str:
+    if not m:
+        return "-"
+    return f"{m.get('currencyCode')} {int(m.get('units', 0) or 0) + int(m.get('nanos', 0) or 0) / 1e9:.2f}"
+
+
+def load_products(path: Path) -> list[dict]:
+    """The App Store config is the source: [[non_consumable]] (and [[consumable]]) in store/iap.toml."""
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        raise SystemExit(f"Can't read {path}: {e}")
+    out = []
+    for item in data.get("non_consumable", []) + data.get("consumable", []):
+        pid = item["product_id"]
+        if pid != pid.lower():
+            raise SystemExit(f"{pid}: Play product IDs must be lowercase.")
+        loc = next((l for l in item.get("localization", []) if l.get("locale") == LANGUAGE), None)
+        if not loc:
+            raise SystemExit(f"{pid}: no {LANGUAGE} localization in {path}.")
+        for field, value in (("title", loc["name"]), ("description", loc["description"])):
+            if len(value) > PRODUCT_LIMITS[field]:
+                raise SystemExit(f"{pid}: {field} is {len(value)} chars; Play allows {PRODUCT_LIMITS[field]}.")
+        overrides = {}
+        for region, spec in (item.get("play_region_prices") or {}).items():
+            currency, _, amount = spec.partition(" ")
+            overrides[region.upper()] = _money(currency, amount)
+        out.append({"id": pid, "title": loc["name"], "description": loc["description"],
+                    "usd": item["price_usd"], "overrides": overrides})
+    return out
+
+
+def build_product(play: Play, prod: dict) -> tuple[dict, str]:
+    """The full OneTimeProduct body plus the regions version its prices were converted at.
+    pricing:convertRegionPrices is a POST but changes nothing, so it runs in a dry run too."""
+    conv = play.call("POST", "/pricing:convertRegionPrices", write=False,
+                     body={"price": _money("USD", prod["usd"])})
+    version = (conv.get("regionVersion") or {}).get("version")
+    regions = []
+    for code, cp in sorted((conv.get("convertedRegionPrices") or {}).items()):
+        price = prod["overrides"].get(code, cp["price"])
+        regions.append({"regionCode": code, "price": price, "availability": "AVAILABLE"})
+    missing = set(prod["overrides"]) - {r["regionCode"] for r in regions}
+    if missing:
+        raise SystemExit(f"{prod['id']}: play_region_prices regions not offered by Play: {sorted(missing)}")
+    other = conv.get("convertedOtherRegionsPrice") or {}
+    option = {
+        "purchaseOptionId": PURCHASE_OPTION,
+        "buyOption": {"legacyCompatible": True, "multiQuantityEnabled": False},
+        "regionalPricingAndAvailabilityConfigs": regions,
+        "newRegionsConfig": {"usdPrice": other.get("usdPrice"), "eurPrice": other.get("eurPrice"),
+                             "availability": "AVAILABLE"},
+    }
+    body = {"packageName": play.package, "productId": prod["id"],
+            "listings": [{"languageCode": LANGUAGE, "title": prod["title"], "description": prod["description"]}],
+            "purchaseOptions": [option]}
+    return body, version
+
+
+def cmd_products(play: Play, args) -> int:
+    products = load_products(Path(args.iap))
+    print(f"One-time products for {play.package} from {args.iap}")
+    for prod in products:
+        pid = prod["id"]
+        want, version = build_product(play, prod)
+        have = play.get(f"/oneTimeProducts/{pid}", allow_404=True)
+        regions = {r["regionCode"]: r["price"]
+                   for r in want["purchaseOptions"][0]["regionalPricingAndAvailabilityConfigs"]}
+        print(f"\n  {pid}: {prod['title']!r} / {prod['description']!r}")
+        print(f"    US {_money_str(regions.get('US'))}, {len(regions)} regions (regions version {version})"
+              + "".join(f", {r} {_money_str(m)} (manual)" for r, m in prod["overrides"].items()))
+        if have is None:
+            print("    + create (product does not exist on Play yet)")
+        else:
+            diffs = []
+            if have.get("listings") != want["listings"]:
+                diffs.append(f"listing {have.get('listings')} -> {want['listings']}")
+            have_opt = next((o for o in have.get("purchaseOptions", [])
+                             if o.get("purchaseOptionId") == PURCHASE_OPTION), {})
+            have_prices = {r["regionCode"]: r.get("price")
+                           for r in have_opt.get("regionalPricingAndAvailabilityConfigs", [])}
+            changed = sorted(r for r in regions if _money_str(have_prices.get(r)) != _money_str(regions[r]))
+            if changed:
+                shown = ", ".join(f"{r} {_money_str(have_prices.get(r))} -> {_money_str(regions[r])}"
+                                  for r in changed[:8])
+                diffs.append(f"{len(changed)} region price(s): {shown}{' ...' if len(changed) > 8 else ''}")
+            if not diffs and have_opt.get("state") == "ACTIVE":
+                print("    = up to date")
+                continue
+            for d in diffs:
+                print(f"    ~ {d}")
+            if have_opt.get("state") != "ACTIVE":
+                print(f"    ~ purchase option {PURCHASE_OPTION} is {have_opt.get('state') or 'missing'}; will activate")
+        play.call("PATCH", f"/onetimeproducts/{pid}", write=True, body=want,
+                  params={"allowMissing": "true", "updateMask": "listings,purchaseOptions",
+                          "regionsVersion.version": version})
+        play.call("POST", f"/oneTimeProducts/{pid}/purchaseOptions:batchUpdateStates", write=True,
+                  body={"requests": [{"activatePurchaseOptionRequest": {
+                      "packageName": play.package, "productId": pid, "purchaseOptionId": PURCHASE_OPTION}}]})
+        if play.apply:
+            print(f"    done: {pid} saved and purchase option {PURCHASE_OPTION} activated")
+    return 0
+
+
 def make_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--package", default=PACKAGE, help=f"Android package (default {PACKAGE})")
@@ -371,6 +515,8 @@ def make_parser() -> argparse.ArgumentParser:
     li = sub.add_parser("listing", help="push store/play text and contact details")
     li.add_argument("--images", action="store_true", help="also replace icon, feature graphic and phone screenshots")
     li.add_argument("--play-dir", default=str(PLAY_DIR))
+    pr = sub.add_parser("products", help="create/update one-time in-app products from store/iap.toml")
+    pr.add_argument("--iap", default=str(IAP_FILE), help="storekit-ship iap.toml (default store/iap.toml)")
     return p
 
 
@@ -380,7 +526,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.apply and args.cmd != "status":
         print("DRY RUN: reads run, writes are only printed. Add --apply to change Google Play.")
     try:
-        return {"status": cmd_status, "upload": cmd_upload, "listing": cmd_listing}[args.cmd](play, args)
+        return {"status": cmd_status, "upload": cmd_upload, "listing": cmd_listing,
+                "products": cmd_products}[args.cmd](play, args)
     except ApiError as e:
         if e.status == 404 and "not found" in e.message.lower():
             print(f"Package not found: {play.package} has no app record in Play Console yet "

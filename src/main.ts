@@ -21,9 +21,17 @@ import {
   applyTheme,
   getPresetTheme,
   loadDesignTheme,
+  lookUnlocked,
   saveDesignTheme,
   themeWithCustomFlag,
 } from "./theme/theme";
+import {
+  PRODUCT_FAN,
+  PRODUCT_LOOKS,
+  createMockStore,
+  createStore,
+  type ProductId,
+} from "./store/entitlements";
 import type { AppStatus, DesignTheme, RateTable } from "./types";
 
 declare global {
@@ -45,9 +53,20 @@ const forceNoTips = new URLSearchParams(location.search).has("forceNoTips");
 const tipsAllowed =
   !forceNoTips && tauriPlatform !== "ios" && tauriPlatform !== "android";
 
+// Freemium: conversion is free everywhere. On iOS/Android, extra looks and the
+// Mega Super Fan tier are in-app purchases; desktop and the web unlock all looks.
+const mockStore = new URLSearchParams(location.search).has("mockStore");
+const store = mockStore
+  ? createMockStore()
+  : createStore(isTauri && (tauriPlatform === "ios" || tauriPlatform === "android"), (msg) =>
+      log(msg),
+    );
+
 const provider = new CoinbaseProvider();
 const prefs = loadPreferences();
 let designTheme = loadDesignTheme();
+// a paid look whose purchase is gone (refund, new device not yet restored) falls back to NIGHT
+if (!lookUnlocked(designTheme.presetId, store.entitlements())) designTheme = getPresetTheme("default");
 applyTheme(designTheme);
 let table: RateTable | null = null;
 let status: AppStatus = "loading";
@@ -121,6 +140,18 @@ const flipIcon = pixelIcon(
     [10, 2, 2, 9], [8, 11, 6, 1], [9, 12, 4, 1], [10, 13, 2, 1],
   ],
   "icon-flip",
+);
+const starIcon = pixelIcon(
+  8,
+  16,
+  [[3, 0, 2, 2], [0, 2, 8, 2], [1, 4, 6, 1], [2, 5, 4, 1], [1, 6, 2, 2], [5, 6, 2, 2]],
+  "icon-star",
+);
+const lockIcon = pixelIcon(
+  8,
+  8,
+  [[2, 0, 4, 1], [1, 1, 1, 3], [6, 1, 1, 3], [0, 4, 8, 4]],
+  "icon-lock",
 );
 const chevronIcon = pixelIcon(
   8,
@@ -219,9 +250,13 @@ const tipCards = tipDestinations
   )
   .join("");
 
-const lookMarkup = LOOK_PRESETS.map(({ id, label }) => {
+const lookMarkup = LOOK_PRESETS.map(({ id, label, tier }) => {
   const t = getPresetTheme(id);
-  return `<button type="button" class="look" role="radio" data-preset="${id}" aria-checked="${designTheme.presetId === id}" aria-label="${label} look">
+  const lock =
+    tier === "free"
+      ? ""
+      : `<span class="look-lock" aria-hidden="true">${tier === "fan" ? starIcon : lockIcon}<span>${tier === "fan" ? "FAN" : "PACK"}</span></span>`;
+  return `<button type="button" class="look" role="radio" data-preset="${id}" data-tier="${tier}" data-label="${label}" aria-checked="${designTheme.presetId === id}" aria-label="${label} look">${lock}
       <span class="look-swatch" aria-hidden="true">
         <i style="background:${t.background}"></i><i style="background:${t.control}"></i><i style="background:${t.money}"></i>
       </span>
@@ -272,7 +307,10 @@ app.innerHTML = `
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark-wrap" aria-hidden="true"><span class="brand-mark"></span></span>
-        <h1 class="wordmark" aria-label="Deez Currency Calculator"><span class="wordmark-main">DEEZ</span><span class="wordmark-sub">CURRENCY CALC</span></h1>
+        <div class="brand-text">
+          <h1 class="wordmark" aria-label="Deez Currency Calculator"><span class="wordmark-main">DEEZ</span><span class="wordmark-sub">CURRENCY CALC</span></h1>
+          <span id="fan-badge" class="fan-badge" title="Mega Super Fan" hidden>${starIcon}<span>SUPER FAN</span></span>
+        </div>
       </div>
       <div class="topbar-actions">
         ${tipsAllowed ? `<button id="tip-open" class="icon-btn" type="button" aria-label="Tip jar" aria-haspopup="dialog">${heartIcon}</button>` : ""}
@@ -344,6 +382,21 @@ app.innerHTML = `
         <h3 id="look-label" class="group-label">LOOK</h3>
         <div class="looks" role="radiogroup" aria-labelledby="look-label">${lookMarkup}</div>
       </section>
+      ${
+        store.billing
+          ? `<section class="group" aria-labelledby="support-label">
+        <h3 id="support-label" class="group-label">SUPPORT</h3>
+        <div class="list">
+          <button id="support-open" class="list-row" type="button" aria-haspopup="dialog" aria-controls="support-dialog">
+            <span class="row-title">EXTRAS &amp; SUPPORT</span><span id="support-summary" class="row-value"></span>${rightIcon}
+          </button>
+          <button id="restore-purchases" class="list-row" type="button">
+            <span class="row-title">RESTORE PURCHASES</span><span id="restore-status" class="row-value"></span>
+          </button>
+        </div>
+      </section>`
+          : ""
+      }
       <section class="group" aria-labelledby="text-label">
         <h3 id="text-label" class="group-label">TEXT</h3>
         <div class="list">
@@ -373,6 +426,31 @@ app.innerHTML = `
       </section>
     </div>
   </dialog>
+  ${
+    store.billing
+      ? `<dialog id="support-dialog" class="sheet support-dialog" aria-labelledby="support-title">
+    ${sheetHead("support-title", "EXTRAS", "Close extras")}
+    <div class="sheet-body support-body">
+      <p class="support-intro">EVERY CONVERSION IS FREE. FOREVER. NO ADS. NO ACCOUNT. THESE ARE EXTRAS.</p>
+      <article class="offer" data-product="${PRODUCT_LOOKS}">
+        <h3 class="offer-title">${lockIcon}<span>LOOKS PACK</span></h3>
+        <p class="offer-text">6 MORE LOOKS: SUNSET, ICE, VAPOR, TERMINAL, PAPER, CANDY.</p>
+        <div class="offer-swatches" aria-hidden="true">${LOOK_PRESETS.filter((l) => l.tier === "looks")
+          .map(({ id }) => `<i style="background:${getPresetTheme(id).money}"></i>`)
+          .join("")}</div>
+        <button class="btn offer-buy" type="button" data-buy="${PRODUCT_LOOKS}">BUY</button>
+      </article>
+      <article class="offer offer-fan" data-product="${PRODUCT_FAN}">
+        <h3 class="offer-title">${starIcon}<span>MEGA SUPER FAN</span></h3>
+        <p class="offer-text">EVERY LOOK, THE GOLD LOOK ONLY FANS GET, AND A SUPER FAN BADGE. A BIG THANK YOU THAT KEEPS THIS APP GOING.</p>
+        <button class="btn offer-buy" type="button" data-buy="${PRODUCT_FAN}">BUY</button>
+      </article>
+      <p id="support-message" class="support-message" role="status" aria-live="polite"></p>
+      <button id="support-restore" class="btn support-restore" type="button">RESTORE PURCHASES</button>
+    </div>
+  </dialog>`
+      : ""
+  }
   <dialog id="debug-panel" class="sheet debug-panel" aria-labelledby="debug-title">
     ${sheetHead("debug-title", "DIAGNOSTICS", "Close diagnostics")}
     <div class="sheet-body">
@@ -408,6 +486,7 @@ const debugPanel = byId<HTMLDialogElement>("debug-panel");
 const tipDialog = tipsAllowed ? byId<HTMLDialogElement>("tip-dialog") : null;
 const designDialog = byId<HTMLDialogElement>("design-dialog");
 const designOpen = byId<HTMLButtonElement>("design-open");
+const supportDialog = store.billing ? byId<HTMLDialogElement>("support-dialog") : null;
 
 /**
  * Tap-to-replace. A tap on an amount arms "replace": the well inverts, the
@@ -1373,8 +1452,15 @@ function commitTheme(next: DesignTheme) {
 }
 
 function syncDesignControls() {
+  const unlocks = store.entitlements();
   designDialog.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
+    const locked = !lookUnlocked(btn.dataset.preset as DesignTheme["presetId"], unlocks);
+    btn.dataset.locked = String(locked);
     btn.setAttribute("aria-checked", String(btn.dataset.preset === designTheme.presetId));
+    btn.setAttribute(
+      "aria-label",
+      `${btn.dataset.label} look${locked ? `, locked, ${btn.dataset.tier === "fan" ? "Mega Super Fan" : "Looks Pack"}` : ""}`,
+    );
   });
 }
 
@@ -1388,10 +1474,97 @@ designOpen.addEventListener("click", () => {
 designDialog.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const id = btn.dataset.preset as Exclude<DesignTheme["presetId"], "custom"> | undefined;
-    if (id) commitTheme(getPresetTheme(id));
+    if (!id) return;
+    if (btn.dataset.locked === "true") {
+      openSupport(btn.dataset.tier === "fan" ? PRODUCT_FAN : PRODUCT_LOOKS);
+      return;
+    }
+    commitTheme(getPresetTheme(id));
   });
 });
 byId("settings-refresh").addEventListener("click", () => void refreshByUser());
+
+/* ---------- extras (in-app purchases) ---------- */
+
+function renderEntitlements() {
+  const { looksPack, superFan } = store.entitlements();
+  byId("fan-badge").hidden = !(store.billing && superFan);
+  // a refunded look goes back to NIGHT
+  if (!lookUnlocked(designTheme.presetId, store.entitlements())) commitTheme(getPresetTheme("default"));
+  syncDesignControls();
+  if (!supportDialog) return;
+  byId("support-summary").textContent = superFan ? "SUPER FAN" : looksPack ? "LOOKS PACK" : "";
+  const owned: Record<ProductId, boolean> = { looks_pack: looksPack, mega_super_fan: superFan };
+  for (const { id, price } of store.products()) {
+    const button = supportDialog.querySelector<HTMLButtonElement>(`[data-buy="${id}"]`)!;
+    button.disabled = owned[id];
+    button.textContent = owned[id] ? "OWNED" : price ? `BUY ${price}` : "BUY";
+    button.closest(".offer")!.toggleAttribute("data-owned", owned[id]);
+  }
+}
+
+function openSupport(focus?: ProductId) {
+  if (!supportDialog) return;
+  designDialog.close();
+  byId("support-message").textContent = "";
+  renderEntitlements();
+  supportDialog.showModal();
+  const target = focus
+    ? supportDialog.querySelector<HTMLElement>(`[data-product="${focus}"]`)
+    : null;
+  target?.scrollIntoView({ block: "nearest" });
+  supportDialog.querySelector<HTMLElement>(".close")?.focus({ preventScroll: true });
+}
+
+const closeSupport = () => {
+  supportDialog?.close();
+  syncDesignControls();
+  designDialog.showModal();
+};
+
+async function restorePurchases(statusEl: HTMLElement) {
+  statusEl.textContent = "CHECKING…";
+  try {
+    const count = await store.restore();
+    statusEl.textContent = count > 0 ? "RESTORED" : "NOTHING TO RESTORE";
+  } catch (error) {
+    log(`Restore failed: ${String(error)}`);
+    statusEl.textContent = "COULD NOT REACH THE STORE";
+  }
+  renderEntitlements();
+}
+
+store.onChange(renderEntitlements);
+if (supportDialog) {
+  wireSheet(supportDialog, closeSupport);
+  byId("support-open").addEventListener("click", () => openSupport());
+  byId("restore-purchases").addEventListener(
+    "click",
+    () => void restorePurchases(byId("restore-status")),
+  );
+  byId("support-restore").addEventListener(
+    "click",
+    () => void restorePurchases(byId("support-message")),
+  );
+  supportDialog.querySelectorAll<HTMLButtonElement>("[data-buy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const id = button.dataset.buy as ProductId;
+      const message = byId("support-message");
+      button.disabled = true;
+      message.textContent = "OPENING STORE…";
+      const outcome = await store.buy(id);
+      message.textContent = {
+        purchased: id === PRODUCT_FAN ? "THANK YOU, SUPER FAN! GOLD LOOK ON." : "THANK YOU! NEW LOOKS UNLOCKED.",
+        pending: "PURCHASE PENDING. IT UNLOCKS WHEN APPROVED.",
+        cancelled: "",
+        failed: "COULD NOT REACH THE STORE. TRY AGAIN.",
+      }[outcome];
+      if (outcome === "purchased" && id === PRODUCT_FAN) commitTheme(getPresetTheme("gold"));
+      if (outcome === "purchased") log(`Purchased ${id}`);
+      renderEntitlements();
+    });
+  });
+}
 
 // Diagnostics is opened from Settings, so closing it goes back there
 const closeDiagnostics = () => {
@@ -1417,6 +1590,7 @@ if (isTauri && tauriPlatform === "android") {
       const sheets: [HTMLDialogElement | null, () => void][] = [
         [debugPanel, closeDiagnostics],
         [currencyPicker, closeCurrencyPicker],
+        [supportDialog, closeSupport],
         [designDialog, () => designDialog.close()],
         [tipDialog, () => tipDialog?.close()],
       ];
@@ -1587,4 +1761,6 @@ syncCurrencyTriggers();
 paintFields();
 renderStatus();
 renderDebug();
+renderEntitlements();
+void store.refresh();
 void loadRates();

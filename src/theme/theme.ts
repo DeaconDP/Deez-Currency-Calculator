@@ -10,6 +10,13 @@ const NAMED_PRESETS: Exclude<DesignPresetId, "custom">[] = [
   "high-contrast",
   "soft",
   "neon",
+  "sunset",
+  "ice",
+  "vapor",
+  "terminal",
+  "paper",
+  "candy",
+  "gold",
 ];
 
 export const DEFAULT_DESIGN_THEME: DesignTheme = {
@@ -83,6 +90,97 @@ export const DESIGN_PRESETS: Record<
     error: "#ff2d6a",
     focus: "#ff00ff",
     radius: 4,
+  },
+  sunset: {
+    ...DEFAULT_DESIGN_THEME,
+    presetId: "sunset",
+    background: "#1a0b16",
+    surface: "#2b1226",
+    control: "#4a1d3a",
+    controlText: "#ffe9d6",
+    text: "#ffe9d6",
+    muted: "#e0a8b8",
+    money: "#ff9a3c",
+    error: "#ff5e7a",
+    focus: "#ff9a3c",
+  },
+  ice: {
+    ...DEFAULT_DESIGN_THEME,
+    presetId: "ice",
+    background: "#06141f",
+    surface: "#0e2436",
+    control: "#1d4060",
+    controlText: "#e6f6ff",
+    text: "#e6f6ff",
+    muted: "#9cc4dc",
+    money: "#7fe3ff",
+    error: "#ff7a8a",
+    focus: "#7fe3ff",
+  },
+  vapor: {
+    ...DEFAULT_DESIGN_THEME,
+    presetId: "vapor",
+    background: "#140a2a",
+    surface: "#22124a",
+    control: "#3a1f72",
+    controlText: "#fdf0ff",
+    text: "#fdf0ff",
+    muted: "#c9a8e8",
+    money: "#ff71ce",
+    error: "#ff9e6b",
+    focus: "#01cdfe",
+  },
+  terminal: {
+    ...DEFAULT_DESIGN_THEME,
+    presetId: "terminal",
+    background: "#000000",
+    surface: "#051005",
+    control: "#0f2a0f",
+    controlText: "#33ff66",
+    text: "#33ff66",
+    muted: "#6fcf7f",
+    money: "#33ff66",
+    error: "#ff5555",
+    focus: "#33ff66",
+  },
+  paper: {
+    ...DEFAULT_DESIGN_THEME,
+    presetId: "paper",
+    background: "#e8e0cc",
+    surface: "#f6f0e0",
+    control: "#d6cbb0",
+    controlText: "#1e1a14",
+    text: "#1e1a14",
+    muted: "#5c5444",
+    money: "#b0300f",
+    error: "#b00020",
+    focus: "#b0300f",
+  },
+  candy: {
+    ...DEFAULT_DESIGN_THEME,
+    presetId: "candy",
+    background: "#2a0f24",
+    surface: "#3d1636",
+    control: "#6a2a5e",
+    controlText: "#fff0f8",
+    text: "#fff0f8",
+    muted: "#f0b0d8",
+    money: "#7dffb2",
+    error: "#ffd166",
+    focus: "#7dffb2",
+  },
+  gold: {
+    ...DEFAULT_DESIGN_THEME,
+    presetId: "gold",
+    background: "#120d02",
+    surface: "#241a06",
+    control: "#4a360c",
+    controlText: "#fff4d0",
+    text: "#fff4d0",
+    muted: "#d9c38a",
+    money: "#ffcc33",
+    error: "#ff7b5c",
+    focus: "#ffe27a",
   },
 };
 
@@ -208,15 +306,98 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--live": "#00ff66",
     "--warn": "#ffff00",
   },
+  sunset: {
+    "--edge": "#000000",
+    "--hi": "rgba(255, 233, 214, 0.16)",
+    "--lo": "rgba(0, 0, 0, 0.45)",
+    "--line": "rgba(255, 154, 60, 0.18)",
+    "--live": "#ffb36b",
+    "--warn": "#ffd23f",
+  },
+  ice: {
+    "--edge": "#000000",
+    "--hi": "rgba(230, 246, 255, 0.18)",
+    "--lo": "rgba(0, 0, 0, 0.45)",
+    "--line": "rgba(127, 227, 255, 0.18)",
+    "--live": "#7fe3ff",
+    "--warn": "#ffd23f",
+  },
+  vapor: {
+    "--edge": "#000000",
+    "--hi": "rgba(253, 240, 255, 0.18)",
+    "--lo": "rgba(0, 0, 0, 0.45)",
+    "--line": "rgba(1, 205, 254, 0.2)",
+    "--live": "#01cdfe",
+    "--warn": "#fffb96",
+  },
+  terminal: {
+    "--edge": "#000000",
+    "--hi": "rgba(51, 255, 102, 0.14)",
+    "--lo": "rgba(0, 0, 0, 0.5)",
+    "--line": "rgba(51, 255, 102, 0.22)",
+    "--live": "#33ff66",
+    "--warn": "#e6ff33",
+  },
+  paper: {
+    "--edge": "#1e1a14",
+    "--hi": "rgba(255, 255, 255, 0.6)",
+    "--lo": "rgba(30, 26, 20, 0.18)",
+    "--line": "rgba(30, 26, 20, 0.2)",
+    "--live": "#1f8a3a",
+    "--warn": "#a85a00",
+  },
+  candy: {
+    "--edge": "#000000",
+    "--hi": "rgba(255, 240, 248, 0.18)",
+    "--lo": "rgba(0, 0, 0, 0.45)",
+    "--line": "rgba(125, 255, 178, 0.18)",
+    "--live": "#7dffb2",
+    "--warn": "#ffd166",
+  },
+  gold: {
+    "--edge": "#000000",
+    "--hi": "rgba(255, 226, 122, 0.2)",
+    "--lo": "rgba(0, 0, 0, 0.5)",
+    "--line": "rgba(255, 204, 51, 0.22)",
+    "--live": "#ffcc33",
+    "--warn": "#ffe27a",
+  },
 };
 
-/** Presets offered in Settings, with their display names. */
-export const LOOK_PRESETS: { id: Exclude<DesignPresetId, "custom">; label: string }[] = [
-  { id: "default", label: "NIGHT" },
-  { id: "neon", label: "ARCADE" },
-  { id: "soft", label: "GAMEBOY" },
-  { id: "high-contrast", label: "CONTRAST" },
+/** Who can use a look: everyone, Looks Pack owners, or Mega Super Fans. */
+export type LookTier = "free" | "looks" | "fan";
+
+/** Presets offered in Settings, with their display names and tier. */
+export const LOOK_PRESETS: {
+  id: Exclude<DesignPresetId, "custom">;
+  label: string;
+  tier: LookTier;
+}[] = [
+  { id: "default", label: "NIGHT", tier: "free" },
+  { id: "neon", label: "ARCADE", tier: "free" },
+  { id: "soft", label: "GAMEBOY", tier: "free" },
+  { id: "high-contrast", label: "CONTRAST", tier: "free" },
+  { id: "sunset", label: "SUNSET", tier: "looks" },
+  { id: "ice", label: "ICE", tier: "looks" },
+  { id: "vapor", label: "VAPOR", tier: "looks" },
+  { id: "terminal", label: "TERMINAL", tier: "looks" },
+  { id: "paper", label: "PAPER", tier: "looks" },
+  { id: "candy", label: "CANDY", tier: "looks" },
+  { id: "gold", label: "GOLD", tier: "fan" },
 ];
+
+export function lookTier(id: DesignPresetId): LookTier {
+  return LOOK_PRESETS.find((look) => look.id === id)?.tier ?? "free";
+}
+
+/** Whether a look can be used with the given unlocks. */
+export function lookUnlocked(
+  id: DesignPresetId,
+  unlocks: { looksPack: boolean; superFan: boolean },
+): boolean {
+  const tier = lookTier(id);
+  return tier === "free" || (tier === "looks" ? unlocks.looksPack : unlocks.superFan);
+}
 
 export function applyTheme(
   theme: DesignTheme,
