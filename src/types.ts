@@ -1,6 +1,9 @@
 export interface CurrencyDefinition {
   code: string;
+  /** Name in the UI language (Intl.DisplayNames for fiat, English as fallback). */
   name: string;
+  /** English name, kept for search so "dollar" still finds USD in any language. */
+  englishName: string;
   type: "fiat" | "crypto";
   decimals: number;
 }

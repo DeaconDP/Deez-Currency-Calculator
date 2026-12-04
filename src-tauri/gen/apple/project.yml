@@ -41,6 +41,7 @@ targets:
     info:
       path: deez-currency-calculator_iOS/Info.plist
       properties:
+        CFBundleLocalizations: [en, de, es-419, es, fr, it, ja, ko, nl, pt-BR, zh-Hans, zh-Hant, hi]
         LSRequiresIPhoneOS: true
         UILaunchStoryboardName: LaunchScreen
         UIRequiredDeviceCapabilities: [arm64, metal]

@@ -35,7 +35,7 @@
   --currency-col: 112px;
 
   color-scheme: dark;
-  font-family: "Press Start 2P", ui-monospace, monospace;
+  font-family: "Press Start 2P", var(--script-font), ui-monospace, monospace;
   font-size: 8px;
   line-height: 16px;
   background: var(--background);

@@ -1,4 +1,28 @@
+import { locale } from "../i18n";
 import type { CurrencyDefinition } from "../types";
+
+/**
+ * Fiat names in the UI language from Intl.DisplayNames; the English name is
+ * the fallback when the engine has no data (it then returns the code itself).
+ * Crypto names are brands and stay as they are.
+ */
+export function localizedCurrencyName(
+  code: string,
+  englishName: string,
+  type: "fiat" | "crypto",
+  lang: string = locale,
+): string {
+  if (type !== "fiat" || lang === "en") return englishName;
+  try {
+    const name = new Intl.DisplayNames([lang], {
+      type: "currency",
+      fallback: "code",
+    }).of(code);
+    return name && name !== code ? name : englishName;
+  } catch {
+    return englishName;
+  }
+}
 
 export const currencies: CurrencyDefinition[] = [
   ["ZAR", "South African Rand", "fiat", 2],
@@ -21,12 +45,16 @@ export const currencies: CurrencyDefinition[] = [
   ["ETH", "Ethereum", "crypto", 8],
   ["USDC", "USD Coin", "crypto", 6],
   ["USDT", "Tether", "crypto", 6],
-].map(([code, name, type, decimals]) => ({
-  code: String(code),
-  name: String(name),
-  type: type as "fiat" | "crypto",
-  decimals: Number(decimals),
-}));
+].map(([code, englishName, type, decimals]) => {
+  const kind = type as "fiat" | "crypto";
+  return {
+    code: String(code),
+    name: localizedCurrencyName(String(code), String(englishName), kind),
+    englishName: String(englishName),
+    type: kind,
+    decimals: Number(decimals),
+  };
+});
 
 export const getCurrency = (code: string) =>
   currencies.find((currency) => currency.code === code);

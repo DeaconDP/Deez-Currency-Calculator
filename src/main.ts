@@ -1,6 +1,7 @@
 import "./styles.css";
 import "./theme/cute-looks.css";
 import "./theme/fonts.css";
+import "./i18n/script-fonts.css";
 import Big from "big.js";
 import { registerSW } from "virtual:pwa-register";
 import { CoinbaseProvider } from "./api/coinbase";
@@ -10,6 +11,7 @@ import { formatRate, formatResult } from "./conversion/format";
 import { parseAmount } from "./conversion/parseAmount";
 import { tipDestinations } from "./config/tips";
 import { currencies, getCurrency } from "./data/currencies";
+import { applyDocumentLocale, t, upper } from "./i18n";
 import {
   clearRateCache,
   getCachedRates,
@@ -49,6 +51,8 @@ declare global {
     __TAURI__?: unknown;
   }
 }
+
+applyDocumentLocale();
 
 const isTauri = Boolean(window.__TAURI_INTERNALS__ || window.__TAURI__);
 // App Store / Play reject non-IAP donations (ASC 3.1.1). Keep tips on web + desktop only.
@@ -255,24 +259,22 @@ const rightIcon = pixelIcon(16, 16, [[5, 3, 2, 10], [7, 5, 2, 6], [9, 7, 2, 2]],
 
 /* ---------- markup ---------- */
 
-const upper = (s: string) => s.toUpperCase();
-
 const currencyPickerListMarkup = (["fiat", "crypto"] as const)
   .map((type) => {
-    const label = type === "fiat" ? "Fiat" : "Crypto";
+    const label = t(type === "fiat" ? "groupFiat" : "groupCrypto");
     const rows = currencies
       .filter((c) => c.type === type)
       .map(
         (c) =>
-          `<button type="button" class="currency-option" data-code="${c.code}" data-search="${c.code.toLowerCase()} ${c.name.toLowerCase()} ${SEARCH_ALIASES[c.code] ?? ""}" aria-label="${c.code} ${c.name}">
+          `<button type="button" class="currency-option" data-code="${c.code}" data-search="${c.code.toLowerCase()} ${c.name.toLocaleLowerCase()} ${c.englishName.toLowerCase()} ${SEARCH_ALIASES[c.code] ?? ""}" aria-label="${c.code} ${c.name}">
             <span class="opt-code">${c.code}</span>
             <span class="opt-name">${upper(c.name)}</span>
-            <span class="opt-tag" aria-hidden="true">TRADE PLACES</span>
+            <span class="opt-tag" aria-hidden="true">${t("tradePlaces")}</span>
             ${checkIcon}
           </button>`,
       )
       .join("");
-    return `<section class="currency-group" aria-label="${label} currencies">
+    return `<section class="currency-group" aria-label="${t("groupAria", { group: label })}">
       <h3 class="group-label">${upper(label)}</h3>
       <div class="currency-option-list">${rows}</div>
     </section>`;
@@ -282,16 +284,16 @@ const currencyPickerListMarkup = (["fiat", "crypto"] as const)
 const tipCards = tipDestinations
   .map(
     (tip) =>
-      `<figure class="tip-card"><img src="${tip.qrAssetPath}" alt="${tip.asset} donation QR code" width="394" height="394"><figcaption>${tip.label}</figcaption></figure>`,
+      `<figure class="tip-card"><img src="${tip.qrAssetPath}" alt="${t("tipQrAlt", { asset: tip.asset })}" width="394" height="394"><figcaption>${tip.label}</figcaption></figure>`,
   )
   .join("");
 
 const fontMarkup = [
-  `<button type="button" class="font-opt" role="radio" data-font-id="auto" data-tier="free" aria-label="Font: automatic, each look's own">
-      <span class="font-sample">AUTO</span><span class="font-name">LOOK'S OWN</span>
+  `<button type="button" class="font-opt" role="radio" data-font-id="auto" data-tier="free" aria-label="${t("fontAutoAria")}">
+      <span class="font-sample">AUTO</span><span class="font-name">${t("fontAutoName")}</span>
     </button>`,
   ...FONTS.map(
-    ({ id, label, tier }) => `<button type="button" class="font-opt" role="radio" data-font-id="${id}" data-tier="${tier}" aria-label="Font: ${label}">
+    ({ id, label, tier }) => `<button type="button" class="font-opt" role="radio" data-font-id="${id}" data-tier="${tier}" aria-label="${t("fontAria", { font: label })}">
       <span class="font-sample" data-sample="${id}">0.0577</span><span class="font-name">${label}</span>${
         tier === "free" ? "" : `<span class="font-lock" aria-hidden="true">${lockIcon}</span>`
       }
@@ -300,17 +302,17 @@ const fontMarkup = [
 ].join("");
 
 const lookMarkup = LOOK_PRESETS.map(({ id, label, tier }) => {
-  const t = getPresetTheme(id);
+  const look = getPresetTheme(id);
   const lock =
     tier === "free"
       ? ""
-      : `<span class="look-lock" aria-hidden="true">${tier === "fan" ? starIcon : lockIcon}<span>${{ looks: "FILM", cute: "CUTE", fan: "FAN" }[tier]}</span></span>`;
-  return `<button type="button" class="look" role="radio" data-preset="${id}" data-tier="${tier}" data-label="${label}" aria-checked="${designTheme.presetId === id}" aria-label="${label} look">${lock}
+      : `<span class="look-lock" aria-hidden="true">${tier === "fan" ? starIcon : lockIcon}<span>${{ looks: t("tierFilm"), cute: t("tierCute"), fan: t("tierFan") }[tier]}</span></span>`;
+  return `<button type="button" class="look" role="radio" data-preset="${id}" data-tier="${tier}" data-label="${label}" aria-checked="${designTheme.presetId === id}" aria-label="${t("lookAria", { look: label })}">${lock}
       <span class="look-swatch" aria-hidden="true">
-        <i style="background:${t.background}"></i><i style="background:${t.control}"></i><i style="background:${t.money}"></i>
+        <i style="background:${look.background}"></i><i style="background:${look.control}"></i><i style="background:${look.money}"></i>
       </span>
       <span class="look-name">${label}</span>
-      <span class="look-lcd" aria-hidden="true" style="background:${t.surface};color:${t.money};border-color:${t.control}">69.78</span>
+      <span class="look-lcd" aria-hidden="true" style="background:${look.surface};color:${look.money};border-color:${look.control}">69.78</span>
     </button>`;
 }).join("");
 
@@ -319,11 +321,11 @@ function packOffer(product: ProductId, title: string, tier: LookTier, kind: stri
   const looks = LOOK_PRESETS.filter((l) => l.tier === tier);
   return `<article class="offer" data-product="${product}">
         <h3 class="offer-title">${lockIcon}<span>${title}</span></h3>
-        <p class="offer-text">${looks.length} ${kind} WITH THEIR OWN FONTS: ${looks.map((l) => l.label).join(", ")}.</p>
+        <p class="offer-text">${t("packText", { count: looks.length, kind, looks: looks.map((l) => l.label).join(", ") })}</p>
         <div class="offer-swatches" aria-hidden="true">${looks
           .map(({ id }) => `<i style="background:${getPresetTheme(id).money}"></i>`)
           .join("")}</div>
-        <button class="btn offer-buy" type="button" data-buy="${product}">BUY</button>
+        <button class="btn offer-buy" type="button" data-buy="${product}">${t("buy")}</button>
       </article>`;
 }
 
@@ -338,7 +340,7 @@ const leg = (
     <span class="leg-label" aria-hidden="true"><span class="leg-role" id="${inputId}-role"></span><span class="leg-name" id="${inputId}-name"></span></span>
     <div class="leg-row">
       <div class="well">
-        <button id="${inputId}-done" class="done-btn" type="button" aria-label="Done, close keypad" hidden>DONE</button>
+        <button id="${inputId}-done" class="done-btn" type="button" aria-label="${t("doneAria")}" hidden>${t("done")}</button>
         <input id="${inputId}" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="28" placeholder="--" value="${value}" aria-describedby="${inputId}-error">
       </div>
       <button id="${triggerId}" class="currency-trigger" type="button" aria-haspopup="dialog" aria-controls="currency-picker">
@@ -348,10 +350,14 @@ const leg = (
     </div>
     <span class="leg-aside">
       <span id="${inputId}-error" class="field-error"></span>
-      <button id="${inputId}-copy" class="copy-btn" type="button" hidden>COPY</button>
+      <button id="${inputId}-copy" class="copy-btn" type="button" hidden>${t("copy")}</button>
     </span>
     <span id="${inputId}-sats" class="leg-sats" hidden></span>
   </div>`;
+
+/** For translated text placed in markup that may contain &, < or >. */
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const sheetHead = (titleId: string, title: string, closeLabel: string) => `
   <div class="sheet-head">
@@ -363,36 +369,36 @@ app.innerHTML = `
   <main class="shell">
     ${
       forceNoTips
-        ? `<p class="store-shell-banner" role="status">Store shell preview — tip donations hidden (App Store 3.1.1)</p>`
+        ? `<p class="store-shell-banner" role="status">${t("storeShellBanner")}</p>`
         : ""
     }
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark-wrap" aria-hidden="true"><span class="brand-mark"></span></span>
         <div class="brand-text">
-          <h1 class="wordmark" aria-label="Deez Currency Calculator"><span class="wordmark-main">DEEZ</span><span class="wordmark-sub">CURRENCY CALC</span></h1>
-          <span id="fan-badge" class="fan-badge" title="Mega Super Fan" hidden>${starIcon}<span>SUPER FAN</span></span>
+          <h1 class="wordmark" aria-label="Deez Currency Calculator"><span class="wordmark-main">DEEZ</span><span class="wordmark-sub">${t("wordmarkSub")}</span></h1>
+          <span id="fan-badge" class="fan-badge" title="${t("megaSuperFanName")}" hidden>${starIcon}<span>${t("superFan")}</span></span>
         </div>
       </div>
       <div class="topbar-actions">
-        ${tipsAllowed ? `<button id="tip-open" class="icon-btn" type="button" aria-label="Tip jar" aria-haspopup="dialog">${heartIcon}</button>` : ""}
-        <button id="design-open" class="icon-btn" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="design-dialog">${gearIcon}</button>
+        ${tipsAllowed ? `<button id="tip-open" class="icon-btn" type="button" aria-label="${t("tipJar")}" aria-haspopup="dialog">${heartIcon}</button>` : ""}
+        <button id="design-open" class="icon-btn" type="button" aria-label="${t("settingsAria")}" aria-haspopup="dialog" aria-controls="design-dialog">${gearIcon}</button>
       </div>
     </header>
     <section class="converter" aria-labelledby="converter-title">
-      <h2 id="converter-title" class="sr-only">Currency calculator</h2>
+      <h2 id="converter-title" class="sr-only">${t("converterTitle")}</h2>
       <div class="panel">
         ${leg("top", "amount", "from-trigger", prefs.from, prefs.amount)}
         <div class="divider">
           <span id="swap-cap" class="swap-cap" aria-hidden="true"></span>
-          <button id="swap" class="swap" type="button" aria-label="Flip direction" title="Flip direction: type the other amount">${flipIcon}</button>
+          <button id="swap" class="swap" type="button" aria-label="${t("flipAria")}" title="${t("flipTitle")}">${flipIcon}</button>
         </div>
         ${leg("bottom", "result", "to-trigger", prefs.to, prefs.result)}
       </div>
       <button id="rate-status" class="status" type="button" data-kind="loading">
         <span class="status-top">
           <span class="status-dot" aria-hidden="true"></span>
-          <span id="status-label" class="status-label">LOADING</span>
+          <span id="status-label" class="status-label">${t("loading")}</span>
           <span id="status-when" class="status-when"></span>
           <span class="status-refresh" aria-hidden="true">${refreshIcon}</span>
         </span>
@@ -401,92 +407,92 @@ app.innerHTML = `
         <span id="status-hint" class="status-hint"></span>
       </button>
       <section id="pairs" class="pairs" aria-labelledby="pairs-label" hidden>
-        <h3 id="pairs-label" class="group-label">RECENT PAIRS</h3>
+        <h3 id="pairs-label" class="group-label">${t("recentPairs")}</h3>
         <div id="pairs-row" class="pairs-row"></div>
       </section>
       <p id="main-error" class="sr-only" role="alert"></p>
       <p id="announce" class="sr-only" role="status" aria-live="polite"></p>
     </section>
-    <footer class="foot"><span>REAL MARKET RATE</span><span>YOUR CARD MAY CHARGE MORE</span><span>DATA: COINBASE</span><span class="foot-credit">MADE BY <b>DEAC.ONLINE</b> @ <b>WORLDBUILD.IO</b></span></footer>
+    <footer class="foot"><span>${t("footRate")}</span><span>${t("footCard")}</span><span>${t("footData")}</span><span class="foot-credit">${t("footMadeBy")} <b>DEAC.ONLINE</b> @ <b>WORLDBUILD.IO</b></span></footer>
   </main>
   ${
     tipsAllowed
       ? `<dialog id="tip-dialog" class="sheet tip-dialog" aria-labelledby="tip-title">
-    ${sheetHead("tip-title-bar", "TIP JAR", "Close tip screen")}
+    ${sheetHead("tip-title-bar", t("tipJarTitle"), t("closeTip"))}
     <div class="sheet-body tip-body">
-      <h2 id="tip-title" class="tip-title"><span>TIP IF</span> <span>YOU'RE</span> <span>COOL</span></h2>
+      <h2 id="tip-title" class="tip-title"><span>${t("tipLine1")}</span> <span>${t("tipLine2")}</span> <span>${t("tipLine3")}</span></h2>
       <div class="tip-qr-well">${tipCards}</div>
     </div>
   </dialog>`
       : ""
   }
   <dialog id="currency-picker" class="sheet currency-picker" aria-labelledby="currency-picker-title">
-    ${sheetHead("currency-picker-title", "FROM CURRENCY", "Close currency list")}
+    ${sheetHead("currency-picker-title", t("pickerTypeTitle"), t("closeCurrencyList"))}
     <div class="sheet-search">
       <div class="well search-well">
         ${searchIcon}
-        <input id="currency-search" type="search" placeholder="SEARCH" aria-label="Search currencies" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search">
+        <input id="currency-search" type="search" placeholder="${t("searchPlaceholder")}" aria-label="${t("searchAria")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search">
       </div>
     </div>
     <section id="currency-recents" class="currency-recents" aria-labelledby="recents-label" hidden>
-      <h3 id="recents-label" class="group-label">RECENT</h3>
+      <h3 id="recents-label" class="group-label">${t("recent")}</h3>
       <div id="currency-recents-row" class="recents-row"></div>
     </section>
     <div id="currency-picker-list" class="sheet-body currency-picker-list">
       ${currencyPickerListMarkup}
-      <p id="currency-empty" class="empty" hidden>NO MATCH</p>
+      <p id="currency-empty" class="empty" hidden>${t("noMatch")}</p>
     </div>
   </dialog>
   <dialog id="design-dialog" class="sheet design-dialog" aria-labelledby="design-title">
-    ${sheetHead("design-title", "SETTINGS", "Close settings")}
+    ${sheetHead("design-title", t("settings"), t("closeSettings"))}
     <div class="sheet-body">
       <section class="group" aria-labelledby="look-label">
-        <h3 id="look-label" class="group-label">LOOK</h3>
+        <h3 id="look-label" class="group-label">${t("look")}</h3>
         <div class="looks" role="radiogroup" aria-labelledby="look-label">${lookMarkup}</div>
       </section>
       <section class="group" aria-labelledby="font-label">
-        <h3 id="font-label" class="group-label">FONT</h3>
+        <h3 id="font-label" class="group-label">${t("font")}</h3>
         <div class="fonts" role="radiogroup" aria-labelledby="font-label">${fontMarkup}</div>
       </section>
       ${
         store.billing
           ? `<section class="group" aria-labelledby="support-label">
-        <h3 id="support-label" class="group-label">SUPPORT</h3>
+        <h3 id="support-label" class="group-label">${t("support")}</h3>
         <div class="list">
           <button id="support-open" class="list-row" type="button" aria-haspopup="dialog" aria-controls="support-dialog">
-            <span class="row-title">EXTRAS &amp; SUPPORT</span><span id="support-summary" class="row-value"></span>${rightIcon}
+            <span class="row-title">${escapeHtml(t("extrasSupport"))}</span><span id="support-summary" class="row-value"></span>${rightIcon}
           </button>
           <button id="restore-purchases" class="list-row" type="button">
-            <span class="row-title">RESTORE PURCHASES</span><span id="restore-status" class="row-value"></span>
+            <span class="row-title">${t("restorePurchases")}</span><span id="restore-status" class="row-value"></span>
           </button>
         </div>
       </section>`
           : ""
       }
       <section class="group" aria-labelledby="text-label">
-        <h3 id="text-label" class="group-label">TEXT</h3>
+        <h3 id="text-label" class="group-label">${t("text")}</h3>
         <div class="list">
           <button id="large-text" class="list-row" type="button" role="switch" aria-checked="false">
-            <span class="row-title">LARGE TEXT</span><span class="switch" aria-hidden="true"><span class="switch-text switch-on">ON</span><span class="switch-text switch-off">OFF</span><span class="switch-knob"></span></span>
+            <span class="row-title">${t("largeText")}</span><span class="switch" aria-hidden="true"><span class="switch-text switch-on">${t("on")}</span><span class="switch-text switch-off">${t("off")}</span><span class="switch-knob"></span></span>
           </button>
         </div>
       </section>
       <section class="group" aria-labelledby="rates-label">
-        <h3 id="rates-label" class="group-label">RATES</h3>
+        <h3 id="rates-label" class="group-label">${t("rates")}</h3>
         <div class="list">
           <button id="settings-refresh" class="list-row" type="button">
-            <span class="row-title">REFRESH NOW</span><span id="settings-updated" class="row-value"></span>
+            <span class="row-title">${t("refreshNow")}</span><span id="settings-updated" class="row-value"></span>
           </button>
-          <div class="list-row is-static"><span class="row-title">SOURCE</span><span class="row-value">COINBASE</span></div>
+          <div class="list-row is-static"><span class="row-title">${t("source")}</span><span class="row-value">COINBASE</span></div>
         </div>
       </section>
       <section class="group" aria-labelledby="about-label">
-        <h3 id="about-label" class="group-label">ABOUT</h3>
+        <h3 id="about-label" class="group-label">${t("about")}</h3>
         <div class="list">
-          <div class="list-row is-static"><span class="row-title">VERSION</span><span class="row-value">${__APP_VERSION__}</span></div>
-          <div class="list-row is-static"><span class="row-title">MADE BY</span><span class="row-value">DEAC.ONLINE @ WORLDBUILD.IO</span></div>
+          <div class="list-row is-static"><span class="row-title">${t("version")}</span><span class="row-value">${__APP_VERSION__}</span></div>
+          <div class="list-row is-static"><span class="row-title">${t("madeBy")}</span><span class="row-value">DEAC.ONLINE @ WORLDBUILD.IO</span></div>
           <button id="debug-open" class="list-row" type="button" aria-haspopup="dialog" aria-controls="debug-panel">
-            <span class="row-title">DIAGNOSTICS</span>${rightIcon}
+            <span class="row-title">${t("diagnostics")}</span>${rightIcon}
           </button>
         </div>
       </section>
@@ -495,42 +501,42 @@ app.innerHTML = `
   ${
     store.billing
       ? `<dialog id="support-dialog" class="sheet support-dialog" aria-labelledby="support-title">
-    ${sheetHead("support-title", "EXTRAS", "Close extras")}
+    ${sheetHead("support-title", t("extras"), t("closeExtras"))}
     <div class="sheet-body support-body">
-      <p class="support-intro">EVERY CONVERSION IS FREE. FOREVER. NO ADS. NO ACCOUNT. THESE ARE EXTRAS.</p>
-      ${packOffer(PRODUCT_LOOKS, "FILM PACK", "looks", "FILM-INSPIRED LOOKS")}
-      ${packOffer(PRODUCT_CUTE, "CUTE PACK", "cute", "CUTE LOOKS")}
+      <p class="support-intro">${t("supportIntro")}</p>
+      ${packOffer(PRODUCT_LOOKS, t("filmPack"), "looks", t("filmLooks"))}
+      ${packOffer(PRODUCT_CUTE, t("cutePack"), "cute", t("cuteLooks"))}
       <article class="offer offer-fan" data-product="${PRODUCT_FAN}">
-        <h3 class="offer-title">${starIcon}<span>MEGA SUPER FAN</span></h3>
-        <p class="offer-text">EVERY PACK, EVERY FONT, THE GOLDEN TICKET LOOK ONLY FANS GET, AND A SUPER FAN BADGE. A BIG THANK YOU THAT KEEPS THIS APP GOING.</p>
-        <button class="btn offer-buy" type="button" data-buy="${PRODUCT_FAN}">BUY</button>
+        <h3 class="offer-title">${starIcon}<span>${t("megaSuperFan")}</span></h3>
+        <p class="offer-text">${t("fanText")}</p>
+        <button class="btn offer-buy" type="button" data-buy="${PRODUCT_FAN}">${t("buy")}</button>
       </article>
       <p id="support-message" class="support-message" role="status" aria-live="polite"></p>
-      <button id="support-restore" class="btn support-restore" type="button">RESTORE PURCHASES</button>
+      <button id="support-restore" class="btn support-restore" type="button">${t("restorePurchases")}</button>
     </div>
   </dialog>`
       : ""
   }
   <dialog id="debug-panel" class="sheet debug-panel" aria-labelledby="debug-title">
-    ${sheetHead("debug-title", "DIAGNOSTICS", "Close diagnostics")}
+    ${sheetHead("debug-title", t("diagnostics"), t("closeDiagnostics"))}
     <div class="sheet-body">
       <div id="debug-content" class="debug-meta"></div>
-      <h3 class="group-label">SESSION LOG</h3>
+      <h3 class="group-label">${t("sessionLog")}</h3>
       <pre id="session-log" tabindex="0"></pre>
       <div class="debug-actions">
-        <button id="debug-refresh" class="btn" type="button">REFRESH RATES</button>
-        <button id="clear-cache" class="btn" type="button">CLEAR CACHE</button>
-        <button id="copy-diagnostics" class="btn" type="button">COPY REPORT</button>
-        <button id="install-app" class="btn" type="button" hidden>INSTALL APP</button>
+        <button id="debug-refresh" class="btn" type="button">${t("refreshRates")}</button>
+        <button id="clear-cache" class="btn" type="button">${t("clearCache")}</button>
+        <button id="copy-diagnostics" class="btn" type="button">${t("copyReport")}</button>
+        <button id="install-app" class="btn" type="button" hidden>${t("installApp")}</button>
       </div>
     </div>
   </dialog>
   <aside id="preview-bar" class="preview-bar" hidden>
-    <span class="preview-label"><span class="preview-kicker">PREVIEW</span><b id="preview-name"></b></span>
-    <button id="preview-unlock" class="btn preview-unlock" type="button">UNLOCK</button>
-    <button id="preview-exit" class="btn" type="button" aria-label="End preview and go back to your look">BACK</button>
+    <span class="preview-label"><span class="preview-kicker">${t("preview")}</span><b id="preview-name"></b></span>
+    <button id="preview-unlock" class="btn preview-unlock" type="button">${t("unlock")}</button>
+    <button id="preview-exit" class="btn" type="button" aria-label="${t("previewExitAria")}">${t("back")}</button>
   </aside>
-  <aside id="update-toast" hidden>NEW VERSION READY <button id="update-app" class="btn" type="button">UPDATE</button></aside>`;
+  <aside id="update-toast" hidden>${t("newVersionReady")} <button id="update-app" class="btn" type="button">${t("update")}</button></aside>`;
 
 /* ---------- elements ---------- */
 
@@ -667,11 +673,11 @@ function syncCurrencyTriggers() {
   byId("result-name").textContent = upper(toCurrency?.name ?? toCode);
   fromTrigger.setAttribute(
     "aria-label",
-    `Top currency: ${fromCode}${fromCurrency ? ` ${fromCurrency.name}` : ""}. Change`,
+    t("topCurrencyAria", { currency: `${fromCode}${fromCurrency ? ` ${fromCurrency.name}` : ""}` }),
   );
   toTrigger.setAttribute(
     "aria-label",
-    `Bottom currency: ${toCode}${toCurrency ? ` ${toCurrency.name}` : ""}. Change`,
+    t("bottomCurrencyAria", { currency: `${toCode}${toCurrency ? ` ${toCurrency.name}` : ""}` }),
   );
   paintFields();
 }
@@ -702,26 +708,26 @@ function paintFields() {
   const drivenSide = source === "top" ? "bottom" : "top";
   legs[source].classList.remove("is-driven");
   legs[drivenSide].classList.add("is-driven");
-  byId(source === "top" ? "amount-role" : "result-role").textContent = "YOU TYPE";
-  byId(source === "top" ? "result-role" : "amount-role").textContent = "YOU GET";
+  byId(source === "top" ? "amount-role" : "result-role").textContent = t("youType");
+  byId(source === "top" ? "result-role" : "amount-role").textContent = t("youGet");
   const typedCode = source === "top" ? fromCode : toCode;
   const drivenCode = source === "top" ? toCode : fromCode;
-  byId("swap-cap").textContent = `TYPE IN ${drivenCode}`;
+  byId("swap-cap").textContent = t("typeIn", { code: drivenCode });
   const sourceInput = source === "top" ? amount : result;
   const drivenInput = source === "top" ? result : amount;
-  sourceInput.setAttribute("aria-label", `You type, in ${nameOf(typedCode)}`);
+  sourceInput.setAttribute("aria-label", t("youTypeAria", { name: nameOf(typedCode) }));
   drivenInput.setAttribute(
     "aria-label",
-    `You get, in ${nameOf(drivenCode)}. Edit to convert the other way`,
+    t("youGetAria", { name: nameOf(drivenCode) }),
   );
-  swapButton.setAttribute("aria-label", `Flip: type in ${nameOf(drivenCode)} instead`);
-  swapButton.title = `Type in ${drivenCode} instead`;
+  swapButton.setAttribute("aria-label", t("flipToAria", { name: nameOf(drivenCode) }));
+  swapButton.title = t("flipToTitle", { code: drivenCode });
   byId(source === "top" ? "amount-copy" : "result-copy").hidden = true;
   byId(source === "top" ? "result-copy" : "amount-copy").hidden =
     !drivenInput.value || document.activeElement === drivenInput;
   byId(source === "top" ? "result-copy" : "amount-copy").setAttribute(
     "aria-label",
-    `Copy ${drivenInput.value} ${nameOf(drivenCode)}`,
+    t("copyAria", { value: drivenInput.value, name: nameOf(drivenCode) }),
   );
   paintSats(amount, fromCode, "amount-sats");
   paintSats(result, toCode, "result-sats");
@@ -738,7 +744,7 @@ function paintSats(input: HTMLInputElement, code: string, id: string) {
     return;
   }
   const sats = new Big(parsed.normalized).times(1e8).round(0, Big.roundHalfUp);
-  node.textContent = `= ${new Intl.NumberFormat().format(BigInt(sats.toFixed(0)))} SATS`;
+  node.textContent = t("sats", { sats: new Intl.NumberFormat().format(BigInt(sats.toFixed(0))) });
   node.hidden = false;
 }
 
@@ -759,7 +765,8 @@ function announce(prefix = "") {
       source === "top"
         ? [amount.value, fromCode, result.value, toCode]
         : [result.value, toCode, amount.value, fromCode];
-    if (typed && got) parts.push(`${typed} ${nameOf(typedCode)} is ${got} ${nameOf(gotCode)}`);
+    if (typed && got)
+      parts.push(t("saidResult", { typed, typedName: nameOf(typedCode), got, gotName: nameOf(gotCode) }));
     if (parts.length) say(parts.join(". "));
   }, prefix ? 250 : 700);
 }
@@ -780,13 +787,13 @@ function renderConversion() {
   const previousError = sourceError.textContent;
   drivenError.textContent = "";
   sourceError.textContent = clipped
-    ? "MAX LENGTH"
+    ? t("maxLength")
     : !parsed.valid && invalid
       ? shortReason(parsed.reason)
       : "";
   // VoiceOver doesn't re-read aria-describedby, so speak a new error once
   if (sourceError.textContent && sourceError.textContent !== previousError)
-    say(sourceError.textContent === "MAX LENGTH" ? "Maximum length reached" : "Numbers only");
+    say(sourceError.textContent === t("maxLength") ? t("saidMaxLength") : t("saidNumbersOnly"));
   sourceInput.closest(".well")!.classList.toggle("is-invalid", invalid);
   sourceInput.closest(".well")!.classList.toggle("is-limit", clipped);
   sourceError.classList.toggle("is-notice", clipped);
@@ -805,7 +812,7 @@ function renderConversion() {
     // empty, invalid or no rate: never leave a stale number standing
     drivenInput.value = "";
     if (sourceInput.value && parsed.valid && !rate && status !== "loading" && status !== "refreshing")
-      drivenError.textContent = table ? "NO RATE" : online() ? "NO DATA" : "OFFLINE";
+      drivenError.textContent = t(table ? "noRate" : online() ? "noData" : "offline");
   }
 
   tallyNext = false;
@@ -862,8 +869,8 @@ document.addEventListener("keydown", finishTally, true);
 document.addEventListener("focusin", finishTally, true); // e.g. a VoiceOver swipe onto the answer
 
 function shortReason(reason: string) {
-  if (/18 significant/.test(reason)) return "MAX LENGTH";
-  return "NUMBERS ONLY";
+  if (/18 significant/.test(reason)) return t("maxLength");
+  return t("numbersOnly");
 }
 
 /** Where the decimal point is, using the same rules as parseAmount (-1 if none). */
@@ -975,46 +982,49 @@ function renderStatus() {
   if (kind === "stale" && age < 10 * 60_000 && !lastFetchFailed) kind = "fresh";
   switch (kind) {
     case "loading":
-      label = "LOADING";
-      hint = "FETCHING RATES";
+      label = t("loading");
+      hint = t("fetchingRates");
       break;
     case "refreshing":
-      label = "UPDATING";
-      hint = "FETCHING LATEST RATES";
+      label = t("updating");
+      hint = t("fetchingLatest");
       break;
     case "fresh":
-      label = "LIVE";
-      hint = lastFetchFailed ? "COULDN'T UPDATE · TAP TO RETRY" : "";
+      label = t("live");
+      hint = lastFetchFailed ? t("couldntUpdateRetry") : "";
       break;
     case "stale":
-      label = "SAVED";
-      hint =
+      label = t("saved");
+      hint = t(
         age > 24 * 3_600_000
           ? lastFetchFailed
-            ? "OLD RATES · COULDN'T UPDATE"
-            : "OLD RATES · TAP TO UPDATE"
+            ? "oldRatesCouldntUpdate"
+            : "oldRatesTapToUpdate"
           : lastFetchFailed
-            ? "COULDN'T UPDATE · TAP TO RETRY"
-            : "TAP TO UPDATE";
+            ? "couldntUpdateRetry"
+            : "tapToUpdate",
+      );
       break;
     case "offline":
-      label = "OFFLINE";
-      hint = !table
-        ? "NO SAVED RATES · TAP TO RETRY"
-        : age > 24 * 3_600_000
-          ? "OLD SAVED RATES · TAP TO RETRY"
-          : "SHOWING SAVED RATES · TAP TO RETRY";
+      label = t("offline");
+      hint = t(
+        !table
+          ? "noSavedRatesRetry"
+          : age > 24 * 3_600_000
+            ? "oldSavedRatesRetry"
+            : "showingSavedRetry",
+      );
       break;
     default:
-      label = "NO RATES";
+      label = t("noRates");
       hint =
         table && !pairRate
-          ? `NO RATE FOR ${fromCode} → ${toCode} · TAP TO RETRY`
-          : "CAN'T REACH COINBASE · TAP TO RETRY";
+          ? t("noRateForPair", { from: fromCode, to: toCode })
+          : t("cantReachCoinbase");
   }
   statusButton.dataset.kind = kind;
   byId("status-label").textContent = label;
-  byId("status-when").textContent = when && kind !== "error" ? `UPDATED ${when}` : "";
+  byId("status-when").textContent = when && kind !== "error" ? t("updatedWhen", { when }) : "";
   // lead with the currency you're typing in
   const inverse = pairRate ? calculateInverse("1", pairRate) : null;
   const forward = pairRate ? rateLine(fromCode, toCode, pairRate) : "";
@@ -1030,16 +1040,16 @@ function renderStatus() {
       label,
       byId("status-rate").textContent ?? "",
       byId("status-inverse").textContent,
-      when ? `updated ${when}` : "",
-      hint || "Refresh rates",
+      when ? t("updatedWhenAria", { when }) : "",
+      hint || t("refreshRatesAria"),
     ]
       .filter(Boolean)
       .join(". "),
   );
   statusButton.setAttribute("aria-busy", String(refreshing));
-  const alertText = kind === "error" ? hint.replace(" · TAP TO RETRY", "") : "";
+  const alertText = kind === "error" ? hint.replace(t("tapToRetrySuffix"), "") : "";
   if (byId("main-error").textContent !== alertText) byId("main-error").textContent = alertText;
-  byId("settings-updated").textContent = when ? `UPDATED ${when}` : "";
+  byId("settings-updated").textContent = when ? t("updatedWhen", { when }) : "";
 }
 
 /** "1 ZAR = 0.0558 USD", or in sats when a bitcoin rate is tiny: "1 ZAR = 58 SATS". */
@@ -1047,7 +1057,10 @@ function rateLine(a: string, b: string, rate: string) {
   if (b === "BTC" && Number(rate) < 0.0001) {
     const sats = new Big(rate).times(1e8);
     const shown = sats.gte(10) ? sats.round(0).toFixed(0) : sats.round(2).toString();
-    return `1 ${a} = ${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(shown))} SATS`;
+    return t("rateSats", {
+      code: a,
+      sats: new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(shown)),
+    });
   }
   return `1 ${a} = ${formatRate(rate)} ${b}`;
 }
@@ -1155,7 +1168,7 @@ function renderPairs() {
   byId("pairs-row").innerHTML = pairs
     .map(
       (p) =>
-        `<button type="button" class="pair-chip" data-pair="${p[0]}>${p[1]}" data-from="${p[0]}" data-to="${p[1]}" aria-pressed="${isCurrent(p)}" aria-label="${nameOf(p[0])} to ${nameOf(p[1])}"><span>${p[0]}</span>${arrowIcon}<span>${p[1]}</span></button>`,
+        `<button type="button" class="pair-chip" data-pair="${p[0]}>${p[1]}" data-from="${p[0]}" data-to="${p[1]}" aria-pressed="${isCurrent(p)}" aria-label="${t("pairAria", { from: nameOf(p[0]), to: nameOf(p[1]) })}"><span>${p[0]}</span>${arrowIcon}<span>${p[1]}</span></button>`,
     )
     .join("");
   // keep focus on the chip that was tapped (the row is rebuilt in place, same order)
@@ -1181,7 +1194,7 @@ function setPair(a: string, b: string, fromChip = false) {
   }
   renderConversion();
   renderPairs();
-  announce(`${nameOf(fromCode)} to ${nameOf(toCode)}`);
+  announce(t("pairAria", { from: nameOf(fromCode), to: nameOf(toCode) }));
   if (baseChanged || !table?.rates[toCode]) void loadRates(!baseChanged);
 }
 
@@ -1199,7 +1212,7 @@ function paintCurrencyPickerSelection() {
     const c = getCurrency(btn.dataset.code ?? "");
     btn.setAttribute(
       "aria-label",
-      `${c?.code} ${c?.name}${isOther ? ", selecting swaps the pair" : ""}`,
+      isOther ? t("optionSwaps", { code: c?.code ?? "", name: c?.name ?? "" }) : `${c?.code} ${c?.name}`,
     );
   });
 }
@@ -1232,7 +1245,7 @@ function renderRecents() {
   byId("currency-recents-row").innerHTML = codes
     .map(
       (c) =>
-        `<button type="button" class="recent-chip" data-code="${c}" aria-label="Recent: ${c} ${nameOf(c)}${c === other ? ", selecting trades places" : ""}">${c}</button>`,
+        `<button type="button" class="recent-chip" data-code="${c}" aria-label="${t(c === other ? "recentChipSwaps" : "recentChip", { code: c, name: nameOf(c) })}">${c}</button>`,
     )
     .join("");
 }
@@ -1243,7 +1256,7 @@ function bestMatch(): string | undefined {
   const visible = [...currencyPicker.querySelectorAll<HTMLButtonElement>(".currency-option:not([hidden])")];
   const score = (b: HTMLButtonElement) => {
     const code = (b.dataset.code ?? "").toLowerCase();
-    const name = getCurrency(b.dataset.code ?? "")?.name.toLowerCase() ?? "";
+    const name = getCurrency(b.dataset.code ?? "")?.name.toLocaleLowerCase() ?? "";
     if (code === q) return 0;
     if (code.startsWith(q)) return 1;
     if (name.startsWith(q)) return 2;
@@ -1257,7 +1270,7 @@ function bestMatch(): string | undefined {
 function highlight(node: Element, q: string) {
   const el = node as HTMLElement;
   const text = (el.dataset.text ??= el.textContent ?? "");
-  const i = q ? text.toLowerCase().indexOf(q) : -1;
+  const i = q ? text.toLocaleLowerCase().indexOf(q) : -1;
   if (i < 0) {
     el.textContent = text;
     return;
@@ -1290,7 +1303,7 @@ function filterCurrencies() {
 function openCurrencyPicker(target: "from" | "to") {
   currencyPickerTarget = target;
   const typing = (target === "from") === (source === "top");
-  currencyPickerTitle.textContent = typing ? "YOU TYPE" : "YOU GET";
+  currencyPickerTitle.textContent = t(typing ? "pickerTypeTitle" : "pickerGetTitle");
   currencySearch.value = "";
   filterCurrencies();
   paintCurrencyPickerSelection();
@@ -1385,18 +1398,18 @@ for (const [btnId, input] of [["amount-copy", amount], ["result-copy", result]] 
     window.clearTimeout(resetTimer);
     try {
       await navigator.clipboard.writeText(copyValue(input.value));
-      btn.innerHTML = `${checkIcon}COPIED`;
+      btn.innerHTML = `${checkIcon}${t("copied")}`;
       const well = input.closest(".well")!;
       well.classList.remove("is-copied");
       void (well as HTMLElement).offsetWidth;
       well.classList.add("is-copied");
       window.setTimeout(() => well.classList.remove("is-copied"), 400);
-      say(`Copied ${input.value} ${nameOf(code)}`);
+      say(t("saidCopied", { value: input.value, name: nameOf(code) }));
     } catch {
-      btn.textContent = "CAN'T COPY";
-      say("Couldn't copy");
+      btn.textContent = t("cantCopy");
+      say(t("saidCantCopy"));
     }
-    resetTimer = window.setTimeout(() => (btn.textContent = "COPY"), 1400);
+    resetTimer = window.setTimeout(() => (btn.textContent = t("copy")), 1400);
   });
 }
 
@@ -1446,7 +1459,7 @@ swapButton.addEventListener("click", () => {
   swapButton.classList.add("is-flipping");
   tallyNext = true;
   renderConversion();
-  announce(`Now typing ${nameOf(source === "top" ? fromCode : toCode)}`);
+  announce(t("saidNowTyping", { name: nameOf(source === "top" ? fromCode : toCode) }));
 });
 swapButton.addEventListener("animationend", () => swapButton.classList.remove("is-flipping"));
 statusButton.addEventListener("click", () => void refreshByUser());
@@ -1454,8 +1467,8 @@ statusButton.addEventListener("click", () => void refreshByUser());
 /** A refresh the user asked for, spoken when it lands. */
 async function refreshByUser() {
   await loadRates(true, true);
-  if (status === "fresh" && table) say(`Rates updated, ${whenLabel(table.fetchedAt)}`);
-  else if (lastFetchFailed) say("Couldn't update rates");
+  if (status === "fresh" && table) say(t("saidRatesUpdated", { when: whenLabel(table.fetchedAt) }));
+  else if (lastFetchFailed) say(t("saidCouldntUpdate"));
 }
 
 /* ---------- events: dialogs ---------- */
@@ -1530,7 +1543,16 @@ function syncDesignControls() {
     btn.setAttribute("aria-checked", String(btn.dataset.preset === designTheme.presetId));
     btn.setAttribute(
       "aria-label",
-      `${btn.dataset.label} look${locked ? `, locked, ${{ looks: "Film Pack", cute: "Cute Pack", fan: "Mega Super Fan" }[btn.dataset.tier as "looks" | "cute" | "fan"]}. Tap to preview` : ""}`,
+      locked
+        ? t("lookLockedAria", {
+            look: btn.dataset.label ?? "",
+            pack: t(
+              ({ looks: "filmPackName", cute: "cutePackName", fan: "megaSuperFanName" } as const)[
+                btn.dataset.tier as "looks" | "cute" | "fan"
+              ],
+            ),
+          })
+        : t("lookAria", { look: btn.dataset.label ?? "" }),
     );
   });
 }
@@ -1586,8 +1608,8 @@ function renderEntitlements() {
   syncDesignControls();
   if (!supportDialog) return;
   byId("support-summary").textContent = superFan
-    ? "SUPER FAN"
-    : [looksPack && "FILM", cutePack && "CUTE"].filter(Boolean).join(" + ");
+    ? t("superFan")
+    : [looksPack && t("tierFilm"), cutePack && t("tierCute")].filter(Boolean).join(" + ");
   const owned: Record<ProductId, boolean> = {
     looks_pack: looksPack,
     cute_pack: cutePack,
@@ -1596,7 +1618,7 @@ function renderEntitlements() {
   for (const { id, price } of store.products()) {
     const button = supportDialog.querySelector<HTMLButtonElement>(`[data-buy="${id}"]`)!;
     button.disabled = owned[id];
-    button.textContent = owned[id] ? "OWNED" : price ? `BUY ${price}` : "BUY";
+    button.textContent = owned[id] ? t("owned") : price ? t("buyPrice", { price }) : t("buy");
     button.closest(".offer")!.toggleAttribute("data-owned", owned[id]);
   }
 }
@@ -1635,10 +1657,10 @@ function startPreview(id: Exclude<DesignTheme["presetId"], "custom">) {
   const label = LOOK_PRESETS.find((l) => l.id === id)?.label ?? "";
   byId("preview-name").textContent = label;
   const price = store.products().find((p) => p.id === previewProduct(id))?.price;
-  byId("preview-unlock").textContent = price ? `UNLOCK ${price}` : "UNLOCK";
+  byId("preview-unlock").textContent = price ? t("unlockPrice", { price }) : t("unlock");
   byId("preview-bar").hidden = false;
   document.documentElement.dataset.preview = "on";
-  say(`Previewing the ${label} look. Unlock to keep it, or go back.`);
+  say(t("saidPreviewing", { look: label }));
 }
 
 /** Back to the look the user owns. */
@@ -1667,13 +1689,13 @@ byId("preview-unlock").addEventListener("click", () => {
 });
 
 async function restorePurchases(statusEl: HTMLElement) {
-  statusEl.textContent = "CHECKING…";
+  statusEl.textContent = t("checking");
   try {
     const count = await store.restore();
-    statusEl.textContent = count > 0 ? "RESTORED" : "NOTHING TO RESTORE";
+    statusEl.textContent = t(count > 0 ? "restored" : "nothingToRestore");
   } catch (error) {
     log(`Restore failed: ${String(error)}`);
-    statusEl.textContent = "COULD NOT REACH THE STORE";
+    statusEl.textContent = t("storeUnreachable");
   }
   renderEntitlements();
 }
@@ -1695,13 +1717,13 @@ if (supportDialog) {
       const id = button.dataset.buy as ProductId;
       const message = byId("support-message");
       button.disabled = true;
-      message.textContent = "OPENING STORE…";
+      message.textContent = t("openingStore");
       const outcome = await store.buy(id);
       message.textContent = {
-        purchased: id === PRODUCT_FAN ? "THANK YOU, SUPER FAN! GOLD LOOK ON." : "THANK YOU! NEW LOOKS UNLOCKED.",
-        pending: "PURCHASE PENDING. IT UNLOCKS WHEN APPROVED.",
+        purchased: t(id === PRODUCT_FAN ? "thanksFan" : "thanksPack"),
+        pending: t("purchasePending"),
         cancelled: "",
-        failed: "COULD NOT REACH THE STORE. TRY AGAIN.",
+        failed: t("storeFailed"),
       }[outcome];
       if (outcome === "purchased" && !keepPreview() && id === PRODUCT_FAN)
         commitTheme(getPresetTheme("gold"));

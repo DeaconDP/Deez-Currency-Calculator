@@ -96,7 +96,7 @@
 
 :root[data-font="pixel"],
 .font-sample[data-sample="pixel"] {
-  font-family: "Press Start 2P", ui-monospace, monospace;
+  font-family: "Press Start 2P", var(--script-font), ui-monospace, monospace;
   -webkit-font-smoothing: none;
   -moz-osx-font-smoothing: unset;
 }
@@ -114,49 +114,49 @@
 
 :root[data-font="terminal"],
 .font-sample[data-sample="terminal"] {
-  font-family: "DCC VT323", ui-monospace, monospace;
+  font-family: "DCC VT323", var(--script-font), ui-monospace, monospace;
   -webkit-font-smoothing: none;
   -moz-osx-font-smoothing: unset;
 }
 
 :root[data-font="dot"],
 .font-sample[data-sample="dot"] {
-  font-family: "DCC DotGothic16", ui-monospace, monospace;
+  font-family: "DCC DotGothic16", var(--script-font), ui-monospace, monospace;
   -webkit-font-smoothing: none;
   -moz-osx-font-smoothing: unset;
 }
 
 :root[data-font="tech"],
 .font-sample[data-sample="tech"] {
-  font-family: "DCC Tech", system-ui, sans-serif;
+  font-family: "DCC Tech", var(--script-font), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 :root[data-font="silk"],
 .font-sample[data-sample="silk"] {
-  font-family: "DCC Silkscreen", ui-monospace, monospace;
+  font-family: "DCC Silkscreen", var(--script-font), ui-monospace, monospace;
   -webkit-font-smoothing: none;
   -moz-osx-font-smoothing: unset;
 }
 
 :root[data-font="round"],
 .font-sample[data-sample="round"] {
-  font-family: "DCC Sniglet", system-ui, sans-serif;
+  font-family: "DCC Sniglet", var(--script-font), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 :root[data-font="pop"],
 .font-sample[data-sample="pop"] {
-  font-family: "DCC Mochiy Pop One", system-ui, sans-serif;
+  font-family: "DCC Mochiy Pop One", var(--script-font), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 :root[data-font="serif"],
 .font-sample[data-sample="serif"] {
-  font-family: "DCC Cinzel", Georgia, serif;
+  font-family: "DCC Cinzel", var(--script-font), Georgia, serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
