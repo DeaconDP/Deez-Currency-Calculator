@@ -535,3 +535,43 @@ test("fonts: AUTO follows the look, pack fonts are locked until bought, a free f
   await page.locator('[data-font-id="auto"]').click();
   await expect(html).toHaveAttribute("data-font", "pixel");
 });
+
+test.describe("German device (de-DE)", () => {
+  test.use({ locale: "de-DE" });
+
+  test("shows the UI and fiat names in German, with <html lang>", async ({ page }) => {
+    await mockCoinbase(page);
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "de");
+    await expect(page.locator("#amount-role")).toHaveText("DU GIBST EIN");
+    await expect(page.locator("#result-role")).toHaveText("DU BEKOMMST");
+    await expect(page.locator("#amount-name")).toHaveText(/SÜDAFRIKANISCHER RAND/);
+    await expect(page.locator("#rate-status")).toContainText("LIVE");
+    await expect(page.locator("#result")).toHaveValue(/[.,]/);
+    // brand names stay
+    await expect(page.locator(".foot")).toContainText("DATEN: COINBASE");
+    await expect(page.locator(".wordmark-main")).toHaveText("DEEZ");
+  });
+
+  test("search finds a currency by its English name too", async ({ page }) => {
+    await mockCoinbase(page);
+    await page.goto("/");
+    await page.locator("#to-trigger").click();
+    await page.locator("#currency-search").fill("dollar");
+    await expect(page.locator('.currency-option[data-code="USD"]')).toBeVisible();
+    await page.locator("#currency-search").fill("franken");
+    await expect(page.locator('.currency-option[data-code="CHF"]')).toBeVisible();
+  });
+});
+
+test("?lang= overrides the device language; unknown languages fall back to English", async ({
+  page,
+}) => {
+  await mockCoinbase(page);
+  await page.goto("/?lang=ja");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+  await expect(page.locator("#design-open")).toHaveAttribute("aria-label", "設定");
+  await page.goto("/?lang=sv");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("#amount-role")).toHaveText("YOU TYPE");
+});

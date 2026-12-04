@@ -1,0 +1,8 @@
+langs = ["es-419", "es", "de", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans", "zh-Hant", "hi"]
+context = """DeacsCurrencyConverter (in the app: Deez Currency Calculator) is a free, retro pixel-art currency calculator for 20 fiat currencies and cryptocurrencies, with live rates from Coinbase. No ads, no account.
+Optional one-time unlocks: Film Pack, Cute Pack and Mega Super Fan add looks (colour themes) and fonts. Tone: short, plain, friendly."""
+
+[glossary]
+"DeacsCurrencyConverter" = "keep"
+"Deez Currency Calculator" = "keep"
+"Coinbase" = "keep"

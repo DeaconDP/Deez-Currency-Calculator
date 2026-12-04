@@ -1,0 +1,79 @@
+/*
+ * Non-Latin scripts. The pixel fonts only cover Latin, so Japanese, Chinese,
+ * Korean and Hindi glyphs fall back to the platform's own font. At the app's
+ * 8px pixel grid those come out far too small, so each script gets a face
+ * built from local system fonts with size-adjust. unicode-range keeps the
+ * Latin text (amounts, codes, brand) in the pixel font; only the script's
+ * glyphs are scaled. Every stack lists var(--script-font) after its own font.
+ * If no local font matches, the browser's normal fallback is used as before.
+ */
+:root {
+  --script-font: ui-monospace;
+}
+:root:lang(ja) {
+  --script-font: "DCC Script JA";
+}
+:root:lang(zh-Hans) {
+  --script-font: "DCC Script SC";
+}
+:root:lang(zh-Hant) {
+  --script-font: "DCC Script TC";
+}
+:root:lang(ko) {
+  --script-font: "DCC Script KR";
+}
+:root:lang(hi) {
+  --script-font: "DCC Script Deva";
+}
+
+@font-face {
+  font-family: "DCC Script JA";
+  src:
+    local("Hiragino Sans W3"), local("HiraginoSans-W3"),
+    local("Hiragino Kaku Gothic ProN W3"), local("HiraKakuProN-W3"),
+    local("Noto Sans CJK JP Regular"), local("NotoSansCJKjp-Regular"),
+    local("Noto Sans JP Regular"), local("Yu Gothic Regular"), local("Meiryo");
+  unicode-range:
+    U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  size-adjust: 150%;
+}
+@font-face {
+  font-family: "DCC Script SC";
+  src:
+    local("PingFang SC Regular"), local("PingFangSC-Regular"),
+    local("Noto Sans CJK SC Regular"), local("NotoSansCJKsc-Regular"),
+    local("Noto Sans SC Regular"), local("Microsoft YaHei");
+  unicode-range:
+    U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  size-adjust: 150%;
+}
+@font-face {
+  font-family: "DCC Script TC";
+  src:
+    local("PingFang TC Regular"), local("PingFangTC-Regular"),
+    local("Noto Sans CJK TC Regular"), local("NotoSansCJKtc-Regular"),
+    local("Noto Sans TC Regular"), local("Microsoft JhengHei");
+  unicode-range:
+    U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+  size-adjust: 150%;
+}
+@font-face {
+  font-family: "DCC Script KR";
+  src:
+    local("Apple SD Gothic Neo Regular"), local("AppleSDGothicNeo-Regular"),
+    local("Noto Sans CJK KR Regular"), local("NotoSansCJKkr-Regular"),
+    local("Noto Sans KR Regular"), local("Malgun Gothic");
+  unicode-range:
+    U+1100-11FF, U+3000-303F, U+3130-318F, U+AC00-D7AF, U+FF00-FFEF;
+  size-adjust: 150%;
+}
+@font-face {
+  font-family: "DCC Script Deva";
+  src:
+    local("Kohinoor Devanagari Regular"), local("KohinoorDevanagari-Regular"),
+    local("Devanagari Sangam MN"), local("DevanagariSangamMN"),
+    local("Noto Sans Devanagari Regular"), local("NotoSansDevanagari-Regular"),
+    local("Nirmala UI");
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+A8E0-A8FF;
+  size-adjust: 160%;
+}
