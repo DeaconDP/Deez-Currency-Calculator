@@ -59,6 +59,9 @@ const isTauri = Boolean(window.__TAURI_INTERNALS__ || window.__TAURI__);
 const tauriPlatform = String(import.meta.env.TAURI_ENV_PLATFORM ?? "")
   .trim()
   .toLowerCase();
+// iOS only for now: Play has no public listing yet, so there is nothing to rate on Android.
+const APP_STORE_REVIEW_URL = "https://apps.apple.com/app/id6768931946?action=write-review";
+const canRate = isTauri && tauriPlatform === "ios";
 const forceNoTips = new URLSearchParams(location.search).has("forceNoTips");
 const tipsAllowed =
   !forceNoTips && tauriPlatform !== "ios" && tauriPlatform !== "android";
@@ -465,6 +468,11 @@ app.innerHTML = `
           <button id="restore-purchases" class="list-row" type="button">
             <span class="row-title">${t("restorePurchases")}</span><span id="restore-status" class="row-value"></span>
           </button>
+          ${
+            canRate
+              ? `<button id="rate-app" class="list-row" type="button"><span class="row-title">${t("rateApp")}</span>${rightIcon}</button>`
+              : ""
+          }
         </div>
       </section>`
           : ""
@@ -512,6 +520,7 @@ app.innerHTML = `
         <button class="btn offer-buy" type="button" data-buy="${PRODUCT_FAN}">${t("buy")}</button>
       </article>
       <p id="support-message" class="support-message" role="status" aria-live="polite"></p>
+      ${canRate ? `<button id="support-rate" class="btn support-restore" type="button" hidden>${t("rateApp")}</button>` : ""}
       <button id="support-restore" class="btn support-restore" type="button">${t("restorePurchases")}</button>
     </div>
   </dialog>`
@@ -1728,9 +1737,26 @@ if (supportDialog) {
       if (outcome === "purchased" && !keepPreview() && id === PRODUCT_FAN)
         commitTheme(getPresetTheme("gold"));
       if (outcome === "purchased") log(`Purchased ${id}`);
+      // a happy buyer is the best moment to ask, but only as a button they choose to tap (App Review 5.6.1)
+      if (outcome === "purchased" && canRate) byId("support-rate").hidden = false;
       renderEntitlements();
     });
   });
+}
+
+/* ---------- rate the app (iOS) ---------- */
+
+async function openReviewPage() {
+  try {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(APP_STORE_REVIEW_URL);
+  } catch (error) {
+    log(`Opening the review page failed: ${String(error)}`);
+  }
+}
+if (canRate) {
+  byId("rate-app").addEventListener("click", () => void openReviewPage());
+  byId("support-rate").addEventListener("click", () => void openReviewPage());
 }
 
 // Diagnostics is opened from Settings, so closing it goes back there

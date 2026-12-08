@@ -135,6 +135,7 @@ const messages: Messages = {
   support: "STEUN",
   extrasSupport: "EXTRA'S & STEUN",
   restorePurchases: "AANKOPEN HERSTELLEN",
+  rateApp: "APP BEOORDELEN",
   text: "TEKST",
   largeText: "GROTE TEKST",
   on: "AAN",
