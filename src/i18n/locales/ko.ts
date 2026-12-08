@@ -134,6 +134,7 @@ const messages: Messages = {
   support: "후원",
   extrasSupport: "추가 기능 및 후원",
   restorePurchases: "구매 복원",
+  rateApp: "앱 평가하기",
   text: "텍스트",
   largeText: "큰 텍스트",
   on: "켬",

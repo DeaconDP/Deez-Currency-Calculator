@@ -133,6 +133,7 @@ const messages: Messages = {
   support: "支持",
   extrasSupport: "额外内容与支持",
   restorePurchases: "恢复购买",
+  rateApp: "为 App 评分",
   text: "文字",
   largeText: "大字体",
   on: "开",

@@ -25,3 +25,5 @@ swift-rs = { path = "../vendor/swift-rs" }
 # the PWA have no store billing and keep every look unlocked.
 [target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
 tauri-plugin-iap = "=0.10.0-rc.10"
+# Opens the App Store "write a review" page from Settings > SUPPORT > RATE THE APP.
+tauri-plugin-opener = "2"

@@ -134,6 +134,7 @@ const messages: Messages = {
   support: "サポート",
   extrasSupport: "おまけとサポート",
   restorePurchases: "購入を復元",
+  rateApp: "アプリを評価",
   text: "文字",
   largeText: "大きな文字",
   on: "オン",

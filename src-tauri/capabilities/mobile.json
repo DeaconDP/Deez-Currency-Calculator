@@ -1,8 +1,14 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile-iap",
-  "description": "In-app purchases (Looks Pack, Mega Super Fan) on iOS and Android",
+  "description": "In-app purchases (Looks Pack, Mega Super Fan) and the App Store review link on iOS and Android",
   "platforms": ["iOS", "android"],
   "windows": ["main"],
-  "permissions": ["iap:default"]
+  "permissions": [
+    "iap:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://apps.apple.com/*" }]
+    }
+  ]
 }

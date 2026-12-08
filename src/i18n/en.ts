@@ -152,6 +152,7 @@ export const en = {
   support: "SUPPORT",
   extrasSupport: "EXTRAS & SUPPORT",
   restorePurchases: "RESTORE PURCHASES",
+  rateApp: "RATE THE APP",
   text: "TEXT",
   largeText: "LARGE TEXT",
   on: "ON",
