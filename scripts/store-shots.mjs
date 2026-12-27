@@ -1,6 +1,8 @@
 // Store screenshots at the exact store sizes (WebKit, mobile build flags).
 // App Store: TAURI_ENV_PLATFORM=ios pnpm dev --port 5199 --strictPort &
 //            node scripts/store-shots.mjs [outRoot] [baseUrl]
+// Pass http://127.0.0.1:5199/?mockStore as baseUrl: without a store every look is unlocked, and
+// Apple rejects screenshots that show paid looks as if they were free (2.3.2).
 //   Writes <outRoot>/iphone-6.9/*.jpg (1320x2868) and <outRoot>/ipad-13/*.jpg (2048x2732).
 // Google Play: TAURI_ENV_PLATFORM=android pnpm dev --port 5199 --strictPort &
 //            node scripts/store-shots.mjs store/play/images http://127.0.0.1:5199/ play
