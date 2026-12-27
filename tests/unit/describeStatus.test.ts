@@ -5,8 +5,9 @@ import type { DescribeStatusContext, RateTable } from "../../src/types";
 const table: RateTable = {
   base: "ZAR",
   rates: { USD: "0.055" },
+  dates: { USD: "2026-12-27" },
   fetchedAt: 1_000_000,
-  provider: "coinbase",
+  provider: "Frankfurter",
 };
 
 const baseCtx: DescribeStatusContext = {
@@ -86,8 +87,8 @@ describe("describeStatus", () => {
     });
   });
 
-  it("reports stale after the 120s window", () => {
-    expect(describeStatus(table, 1_000_000 + 120_000, baseCtx)).toEqual({
+  it("reports stale after the one hour window", () => {
+    expect(describeStatus(table, 1_000_000 + 3_600_000, baseCtx)).toEqual({
       kind: "stale",
       label: "Stale",
       rateLabel: "1 ZAR ≈ 0.055 USD",

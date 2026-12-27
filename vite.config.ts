@@ -55,17 +55,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: "/index.html",
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/api\.coinbase\.com\/v2\/exchange-rates/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "coinbase-rates",
-              networkTimeoutSeconds: 6,
-              expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
-        ],
+        // no runtime cache for rates: the app keeps its own dated copy, and a
+        // second one here would hide an outage from the fallback source
       },
     }),
   ],
@@ -76,7 +67,7 @@ export default defineConfig({
     strictPort: true,
     headers: {
       "Content-Security-Policy":
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.coinbase.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.frankfurter.dev https://cdn.jsdelivr.net/npm/@fawazahmed0/; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
     },
   },
   preview: {

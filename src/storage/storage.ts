@@ -115,8 +115,11 @@ export async function getCachedRates(base: string): Promise<RateTable | null> {
     const db = await openDb();
     return await new Promise((resolve, reject) => {
       const request = db.transaction(STORE).objectStore(STORE).get(base);
-      request.onsuccess = () =>
-        resolve((request.result as RateTable | undefined) ?? null);
+      request.onsuccess = () => {
+        const cached = request.result as RateTable | undefined;
+        // tables without dates are from the Coinbase source used up to 1.1.0
+        resolve(cached?.dates ? cached : null);
+      };
       request.onerror = () => reject(request.error);
     });
   } catch {
@@ -153,5 +156,7 @@ export async function clearRateCache() {
     /* non-fatal */
   }
 }
+/** The sources publish once a day, so checking once an hour is plenty. */
+export const FRESH_MS = 3_600_000;
 export const isFresh = (fetchedAt: number, now = Date.now()) =>
-  now - fetchedAt < 120_000;
+  now - fetchedAt < FRESH_MS;

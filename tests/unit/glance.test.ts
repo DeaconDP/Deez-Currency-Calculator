@@ -13,8 +13,9 @@ const table: RateTable = {
     BTC: "0.000001",
     GBP: "0.043",
   },
+  dates: {},
   fetchedAt: 1_700_000_000_000,
-  provider: "coinbase",
+  provider: "Frankfurter",
 };
 
 describe("normalizeFavorites", () => {

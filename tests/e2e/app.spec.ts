@@ -1,23 +1,20 @@
 import { expect, test } from "@playwright/test";
 
-const zarRates = {
-  data: {
-    currency: "ZAR",
-    rates: {
-      USD: "0.0558",
-      ZAR: "1",
-      EUR: "0.051",
-      BTC: "0.000001",
-    },
-  },
-};
+const FRANKFURTER = "https://api.frankfurter.dev/**";
+const CURRENCY_API = "https://cdn.jsdelivr.net/npm/@fawazahmed0/**";
+const today = new Date().toISOString().slice(0, 10);
 
-async function mockCoinbase(page: import("@playwright/test").Page) {
+const frankfurterRows = (base: string, rates: Record<string, number>, date = today) =>
+  Object.entries(rates).map(([quote, rate]) => ({ date, base, quote, rate }));
+const zarRates = frankfurterRows("ZAR", { USD: 0.0558, EUR: 0.051, BTC: 0.000001 });
+
+async function mockRates(page: import("@playwright/test").Page) {
   let requests = 0;
-  await page.route("https://api.coinbase.com/**", async (route) => {
+  await page.route(FRANKFURTER, async (route) => {
     requests += 1;
     await route.fulfill({ json: zarRates });
   });
+  await page.route(CURRENCY_API, (route) => route.fulfill({ status: 404, body: "" }));
   return {
     get requests() {
       return requests;
@@ -34,7 +31,7 @@ test.beforeEach(async ({ context }) => {
 test("opens with the default pair and converts without refetching on input", async ({
   page,
 }) => {
-  const mock = await mockCoinbase(page);
+  const mock = await mockRates(page);
   await page.goto("/");
   await expect(page.locator("#from-trigger")).toContainText("ZAR");
   await expect(page.locator("#to-trigger")).toContainText("USD");
@@ -48,26 +45,10 @@ test("opens with the default pair and converts without refetching on input", asy
 test("currency picker lists many currencies and updates the pair", async ({
   page,
 }) => {
-  await page.route("https://api.coinbase.com/**", async (route) => {
-    const url = route.request().url();
-    if (url.includes("currency=EUR")) {
-      await route.fulfill({
-        json: {
-          data: {
-            currency: "EUR",
-            rates: {
-              USD: "1.08",
-              ZAR: "19.5",
-              EUR: "1",
-              BTC: "0.00002",
-            },
-          },
-        },
-      });
-      return;
-    }
-    await route.fulfill({ json: zarRates });
-  });
+  await mockRates(page);
+  await page.route(/frankfurter.*base=EUR/, (route) =>
+    route.fulfill({ json: frankfurterRows("EUR", { USD: 1.08, ZAR: 19.5, BTC: 0.00002 }) }),
+  );
   await page.goto("/");
   await page.locator("#from-trigger").click();
   const picker = page.locator("#currency-picker");
@@ -91,7 +72,7 @@ test("currency picker lists many currencies and updates the pair", async ({
 test("editing the bottom amount updates the top without refetching", async ({
   page,
 }) => {
-  const mock = await mockCoinbase(page);
+  const mock = await mockRates(page);
   await page.goto("/");
   await expect(page.locator("#result")).toHaveValue(/0[.,]0558/);
   const before = mock.requests;
@@ -101,7 +82,7 @@ test("editing the bottom amount updates the top without refetching", async ({
 });
 
 test("swap toggles between 1-from and 1-to modes", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await page.locator("#amount").fill("1");
   await expect(page.locator("#result")).toHaveValue(/0[.,]0558/);
@@ -123,7 +104,7 @@ test("swap toggles between 1-from and 1-to modes", async ({ page }) => {
 test("swap keeps the typed amount and inverts the direction", async ({
   page,
 }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await page.locator("#amount").fill("100");
   await expect(page.locator("#result")).toHaveValue(/5[.,]58/);
@@ -186,11 +167,11 @@ test("opens diagnostics from settings", async ({ page }) => {
 });
 
 test("shows the pair rate and freshness, and refreshes on tap", async ({ page }) => {
-  const api = await mockCoinbase(page);
+  const api = await mockRates(page);
   await page.goto("/");
   const status = page.locator("#rate-status");
   await expect(status).toHaveAttribute("data-kind", "fresh");
-  await expect(status).toContainText("LIVE");
+  await expect(status).toContainText("LATEST");
   await expect(status).toContainText(/1 ZAR = 0[.,]0558 USD/);
   const before = api.requests;
   await status.click();
@@ -198,7 +179,8 @@ test("shows the pair rate and freshness, and refreshes on tap", async ({ page })
 });
 
 test("a failed network reads as OFFLINE, even when the browser claims to be online", async ({ page }) => {
-  await page.route("https://api.coinbase.com/**", (route) => route.abort());
+  await page.route(FRANKFURTER, (route) => route.abort());
+  await page.route(CURRENCY_API, (route) => route.abort());
   await page.goto("/");
   const status = page.locator("#rate-status");
   await expect(status).toHaveAttribute("data-kind", "offline");
@@ -207,15 +189,39 @@ test("a failed network reads as OFFLINE, even when the browser claims to be onli
 });
 
 test("a provider error shows a retryable NO RATES", async ({ page }) => {
-  await page.route("https://api.coinbase.com/**", (route) => route.fulfill({ status: 500, body: "" }));
+  await page.route(FRANKFURTER, (route) => route.fulfill({ status: 500, body: "" }));
+  await page.route(CURRENCY_API, (route) => route.fulfill({ status: 500, body: "" }));
   await page.goto("/");
   const status = page.locator("#rate-status");
   await expect(status).toHaveAttribute("data-kind", "error");
-  await expect(status).toContainText("CAN'T REACH COINBASE · TAP TO RETRY");
+  await expect(status).toContainText("CAN'T GET RATES · TAP TO RETRY");
+});
+
+test("falls back to the second source, and names it", async ({ page }) => {
+  await page.route(FRANKFURTER, (route) => route.fulfill({ status: 503, body: "" }));
+  await page.route(CURRENCY_API, (route) =>
+    route.fulfill({ json: { date: today, zar: { zar: 1, usd: 0.0561, btc: 0.0000011 } } }),
+  );
+  await page.goto("/");
+  await expect(page.locator("#result")).toHaveValue(/0[.,]0561/);
+  await expect(page.locator("#rate-status")).toHaveAttribute("data-kind", "fresh");
+  await expect(page.locator(".foot")).toContainText("DATA: CURRENCY-API");
+});
+
+test("shows the day the rate was published, not the download time", async ({ page }) => {
+  await mockRates(page);
+  const day = new Date(Date.now() - 3 * 86_400_000);
+  const iso = day.toISOString().slice(0, 10);
+  await page.route(FRANKFURTER, (route) =>
+    route.fulfill({ json: frankfurterRows("ZAR", { USD: 0.0558 }, iso) }),
+  );
+  await page.goto("/");
+  const shown = new Date(`${iso}T00:00`).toLocaleDateString("en-US", { day: "numeric", month: "short" });
+  await expect(page.locator("#status-when")).toHaveText(`UPDATED ${shown.toUpperCase()}`);
 });
 
 test("a tap arms replace without a native selection; the first key replaces", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   const amount = page.locator("#amount");
   await amount.click();
@@ -229,7 +235,7 @@ test("a tap arms replace without a native selection; the first key replaces", as
 });
 
 test("picker search filters, and picking the other side swaps the pair", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await page.locator("#from-trigger").click();
   const picker = page.locator("#currency-picker");
@@ -242,7 +248,7 @@ test("picker search filters, and picking the other side swaps the pair", async (
 });
 
 test("letters can't be typed into an amount", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await page.locator("#amount").fill("");
   await page.locator("#amount").pressSequentially("12ab3");
@@ -252,7 +258,7 @@ test("letters can't be typed into an amount", async ({ page }) => {
 test("text inputs keep at least 16px font to avoid iOS focus zoom", async ({
   page,
 }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const px = (id: string) =>
@@ -266,7 +272,7 @@ test("text inputs keep at least 16px font to avoid iOS focus zoom", async ({
 });
 
 test("main page has no glance strip or bank fee", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await expect(page.locator("#glance-strip")).toHaveCount(0);
   await expect(page.locator(".extras")).toHaveCount(0);
@@ -275,7 +281,7 @@ test("main page has no glance strip or bank fee", async ({ page }) => {
 });
 
 test("large text switch steps labels up and persists", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await page.locator("#design-open").click();
   const toggle = page.locator("#large-text");
@@ -288,7 +294,7 @@ test("large text switch steps labels up and persists", async ({ page }) => {
 });
 
 test("recent picks appear at the top of the picker; Enter picks the best match", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await page.locator("#to-trigger").click();
   await page.locator("#currency-search").fill("eur");
@@ -313,7 +319,7 @@ test.describe("comma-decimal locale (en-ZA)", () => {
     context,
   }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await mockCoinbase(page);
+    await mockRates(page);
     await page.goto("/");
     const amount = page.locator("#amount");
     await amount.fill("1250,5");
@@ -333,7 +339,7 @@ test.describe("comma-decimal locale (en-ZA)", () => {
   });
 
   test("a pasted foreign-format price keeps its value", async ({ page }) => {
-    await mockCoinbase(page);
+    await mockRates(page);
     await page.goto("/");
     await page.locator("#amount").fill("$1,250.50");
     await expect(page.locator("#result")).toHaveValue("69,78"); // 1250.50 × 0.0558
@@ -341,7 +347,7 @@ test.describe("comma-decimal locale (en-ZA)", () => {
 });
 
 test("pasted prices in either format keep their value (en-US)", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await page.locator("#amount").fill("€1.250,50");
   await expect(page.locator("#result")).toHaveValue("69.78");
@@ -350,7 +356,7 @@ test("pasted prices in either format keep their value (en-US)", async ({ page })
 });
 
 test("pasting text with several numbers keeps the first one", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   const amount = page.locator("#amount");
   await amount.focus();
@@ -364,7 +370,7 @@ test("pasting text with several numbers keeps the first one", async ({ page }) =
 });
 
 test("a 13th whole digit is refused with MAX LENGTH", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await page.locator("#amount").fill("1234567890123");
   await expect(page.locator("#amount")).toHaveValue("123456789012");
@@ -374,7 +380,7 @@ test("a 13th whole digit is refused with MAX LENGTH", async ({ page }) => {
 });
 
 test("recent pairs become one-tap chips", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await expect(page.locator("#pairs")).toBeHidden();
   await page.locator("#to-trigger").click();
@@ -387,7 +393,7 @@ test("recent pairs become one-tap chips", async ({ page }) => {
 });
 
 test("bitcoin amounts also read in sats, and the rate card leads with the typed currency", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await page.locator("#to-trigger").click();
   await page.locator('#currency-picker .currency-option[data-code="BTC"]').click();
@@ -400,7 +406,7 @@ test("bitcoin amounts also read in sats, and the rate card leads with the typed 
 });
 
 test("DONE shows while typing and closes the keypad", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await expect(page.locator("#amount-done")).toBeHidden();
   await page.locator("#amount").focus();
@@ -411,7 +417,7 @@ test("DONE shows while typing and closes the keypad", async ({ page }) => {
 });
 
 test("the tally animation never leaks an in-between value", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await page.locator("#amount").fill("100");
   await page.locator("#swap").click();
@@ -426,7 +432,7 @@ test("the tally animation never leaks an in-between value", async ({ page }) => 
 });
 
 test("credits the maker on the main screen and in Settings", async ({ page }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/");
   await expect(page.locator(".foot")).toContainText("MADE BY DEAC.ONLINE @ WORLDBUILD.IO");
   await page.locator("#design-open").click();
@@ -540,21 +546,21 @@ test.describe("German device (de-DE)", () => {
   test.use({ locale: "de-DE" });
 
   test("shows the UI and fiat names in German, with <html lang>", async ({ page }) => {
-    await mockCoinbase(page);
+    await mockRates(page);
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
     await expect(page.locator("#amount-role")).toHaveText("DU GIBST EIN");
     await expect(page.locator("#result-role")).toHaveText("DU BEKOMMST");
     await expect(page.locator("#amount-name")).toHaveText(/SÜDAFRIKANISCHER RAND/);
-    await expect(page.locator("#rate-status")).toContainText("LIVE");
+    await expect(page.locator("#rate-status")).toContainText("AKTUELL");
     await expect(page.locator("#result")).toHaveValue(/[.,]/);
     // brand names stay
-    await expect(page.locator(".foot")).toContainText("DATEN: COINBASE");
+    await expect(page.locator(".foot")).toContainText("DATEN: FRANKFURTER");
     await expect(page.locator(".wordmark-main")).toHaveText("DEEZ");
   });
 
   test("search finds a currency by its English name too", async ({ page }) => {
-    await mockCoinbase(page);
+    await mockRates(page);
     await page.goto("/");
     await page.locator("#to-trigger").click();
     await page.locator("#currency-search").fill("dollar");
@@ -567,7 +573,7 @@ test.describe("German device (de-DE)", () => {
 test("?lang= overrides the device language; unknown languages fall back to English", async ({
   page,
 }) => {
-  await mockCoinbase(page);
+  await mockRates(page);
   await page.goto("/?lang=ja");
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await expect(page.locator("#design-open")).toHaveAttribute("aria-label", "設定");

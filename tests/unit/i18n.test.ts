@@ -35,7 +35,7 @@ describe("i18n dictionaries", () => {
         "oldSavedRatesRetry",
         "showingSavedRetry",
         "noRateForPair",
-        "cantReachCoinbase",
+        "cantGetRates",
       ] as const) {
         expect(m[key].endsWith(m.tapToRetrySuffix), `${locale}.${key}`).toBe(
           true,
@@ -44,10 +44,9 @@ describe("i18n dictionaries", () => {
     },
   );
 
-  it.each(LOCALES)("%s keeps the brand names", (locale) => {
+  it.each(LOCALES)("%s credits the rate source by name", (locale) => {
     const m = MESSAGES[locale];
-    expect(m.footData).toMatch(/COINBASE/);
-    expect(m.cantReachCoinbase).toMatch(/COINBASE/);
+    expect(m.footData).toContain("{source}");
   });
 });
 

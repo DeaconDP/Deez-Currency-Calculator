@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.coinbase.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.frankfurter.dev https://cdn.jsdelivr.net/npm/@fawazahmed0/; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
     }
   },
   "bundle": {
@@ -45,7 +45,7 @@
     },
     "category": "Finance",
     "shortDescription": "Fiat and crypto currency converter",
-    "longDescription": "A compact fiat and cryptocurrency converter using Coinbase public rates. No login, analytics, or backend."
+    "longDescription": "A compact fiat and cryptocurrency converter using daily public reference rates. No login, analytics, or backend."
   },
   "plugins": {}
 }

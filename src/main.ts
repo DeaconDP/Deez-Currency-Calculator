@@ -4,7 +4,7 @@ import "./theme/fonts.css";
 import "./i18n/script-fonts.css";
 import Big from "big.js";
 import { registerSW } from "virtual:pwa-register";
-import { CoinbaseProvider } from "./api/coinbase";
+import { createRateProvider } from "./api/rates";
 import { calculate, calculateInverse } from "./conversion/calculate";
 import { describeStatus } from "./conversion/describeStatus";
 import { formatRate, formatResult } from "./conversion/format";
@@ -13,6 +13,7 @@ import { tipDestinations } from "./config/tips";
 import { currencies, getCurrency } from "./data/currencies";
 import { applyDocumentLocale, t, upper } from "./i18n";
 import {
+  FRESH_MS,
   clearRateCache,
   getCachedRates,
   isFresh,
@@ -75,7 +76,7 @@ const store = mockStore
       log(msg),
     );
 
-const provider = new CoinbaseProvider();
+const provider = createRateProvider();
 const prefs = loadPreferences();
 let designTheme = loadDesignTheme();
 // a paid look whose purchase is gone (refund, new device not yet restored) falls back to NIGHT
@@ -416,7 +417,7 @@ app.innerHTML = `
       <p id="main-error" class="sr-only" role="alert"></p>
       <p id="announce" class="sr-only" role="status" aria-live="polite"></p>
     </section>
-    <footer class="foot"><span>${t("footRate")}</span><span>${t("footCard")}</span><span>${t("footData")}</span><span class="foot-credit">${t("footMadeBy")} <b>DEAC.ONLINE</b> @ <b>WORLDBUILD.IO</b></span></footer>
+    <footer class="foot"><span>${t("footRate")}</span><span>${t("footCard")}</span><span id="foot-data"></span><span class="foot-credit">${t("footMadeBy")} <b>DEAC.ONLINE</b> @ <b>WORLDBUILD.IO</b></span></footer>
   </main>
   ${
     tipsAllowed
@@ -491,7 +492,7 @@ app.innerHTML = `
           <button id="settings-refresh" class="list-row" type="button">
             <span class="row-title">${t("refreshNow")}</span><span id="settings-updated" class="row-value"></span>
           </button>
-          <div class="list-row is-static"><span class="row-title">${t("source")}</span><span class="row-value">COINBASE</span></div>
+          <div class="list-row is-static"><span class="row-title">${t("source")}</span><span id="settings-source" class="row-value"></span></div>
         </div>
       </section>
       <section class="group" aria-labelledby="about-label">
@@ -960,13 +961,13 @@ function copyValue(display: string) {
 
 /* ---------- status line ---------- */
 
-function whenLabel(ts: number) {
-  const d = new Date(ts);
-  const sameDay = d.toDateString() === new Date().toDateString();
-  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  return sameDay
-    ? time
-    : `${d.toLocaleDateString(undefined, { day: "numeric", month: "short" })} ${time}`;
+/** The day the shown pair's rate was published, e.g. "27 Dec" (not when it was downloaded). */
+function rateDay() {
+  const published = table?.dates[toCode];
+  if (!published) return "";
+  // some banks already publish under tomorrow's date: never show a day in the future
+  const day = new Date(Math.min(new Date(`${published}T00:00`).getTime(), Date.now()));
+  return day.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
 function renderStatus() {
@@ -984,11 +985,11 @@ function renderStatus() {
   let kind: string = line.kind;
   let label = "";
   let hint = "";
-  const when = table ? whenLabel(table.fetchedAt) : "";
+  const when = upper(rateDay());
   const age = table ? Date.now() - table.fetchedAt : 0;
   if (table && !pairRate && !refreshing) kind = "error";
-  // rates refresh themselves every minute while open: only call them saved after 10 min
-  if (kind === "stale" && age < 10 * 60_000 && !lastFetchFailed) kind = "fresh";
+  // open apps refresh hourly: only call rates saved once that refresh is overdue
+  if (kind === "stale" && age < FRESH_MS + 10 * 60_000 && !lastFetchFailed) kind = "fresh";
   switch (kind) {
     case "loading":
       label = t("loading");
@@ -999,7 +1000,7 @@ function renderStatus() {
       hint = t("fetchingLatest");
       break;
     case "fresh":
-      label = t("live");
+      label = t("latest");
       hint = lastFetchFailed ? t("couldntUpdateRetry") : "";
       break;
     case "stale":
@@ -1029,7 +1030,7 @@ function renderStatus() {
       hint =
         table && !pairRate
           ? t("noRateForPair", { from: fromCode, to: toCode })
-          : t("cantReachCoinbase");
+          : t("cantGetRates");
   }
   statusButton.dataset.kind = kind;
   byId("status-label").textContent = label;
@@ -1058,6 +1059,9 @@ function renderStatus() {
   statusButton.setAttribute("aria-busy", String(refreshing));
   const alertText = kind === "error" ? hint.replace(t("tapToRetrySuffix"), "") : "";
   if (byId("main-error").textContent !== alertText) byId("main-error").textContent = alertText;
+  const sourceName = (table?.provider ?? "Frankfurter").toUpperCase();
+  byId("foot-data").textContent = t("footData", { source: sourceName });
+  byId("settings-source").textContent = sourceName;
   byId("settings-updated").textContent = when ? t("updatedWhen", { when }) : "";
 }
 
@@ -1476,7 +1480,7 @@ statusButton.addEventListener("click", () => void refreshByUser());
 /** A refresh the user asked for, spoken when it lands. */
 async function refreshByUser() {
   await loadRates(true, true);
-  if (status === "fresh" && table) say(t("saidRatesUpdated", { when: whenLabel(table.fetchedAt) }));
+  if (status === "fresh" && table) say(t("saidRatesUpdated", { when: rateDay() }));
   else if (lastFetchFailed) say(t("saidCouldntUpdate"));
 }
 
@@ -1817,7 +1821,7 @@ function renderDebug() {
     ["Version", __APP_VERSION__],
     ["Shell", isTauri ? `Tauri ${tauriPlatform || "desktop"}` : "Browser"],
     ["Connection", online() ? "Online" : "Offline"],
-    ["Provider", table?.provider ?? "Coinbase"],
+    ["Provider", table?.provider ?? "Not available"],
     ["Base", fromCode],
     ["Rates", String(table ? Object.keys(table.rates).length : 0)],
     ["Last fetch", table ? new Date(table.fetchedAt).toLocaleString() : "Never"],
@@ -1880,6 +1884,8 @@ window.setInterval(() => {
 }, 60_000);
 
 if (!isTauri) {
+  // the service worker's copy of the Coinbase rates used up to 1.1.0
+  if ("caches" in window) void caches.delete("coinbase-rates").catch(() => false);
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredInstall = event as BeforeInstallPromptEvent;

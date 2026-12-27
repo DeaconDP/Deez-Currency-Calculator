@@ -8,12 +8,10 @@ const out = process.argv[2] ?? "design-shots";
 const base = process.argv[3] ?? "http://127.0.0.1:5199/";
 mkdirSync(out, { recursive: true });
 
-const rates = {
-  data: {
-    currency: "ZAR",
-    rates: { USD: "0.0558", ZAR: "1", EUR: "0.051", GBP: "0.0441", JPY: "8.62", BTC: "0.00000058", ETH: "0.0000171" },
-  },
-};
+const date = new Date().toISOString().slice(0, 10);
+const rates = Object.entries({ USD: 0.0558, EUR: 0.051, GBP: 0.0441, JPY: 8.62, BTC: 0.00000058, ETH: 0.0000171 }).map(
+  ([quote, rate]) => ({ date, base: "ZAR", quote, rate }),
+);
 
 const devices = [
   { name: "iphone13promax", width: 428, height: 926, scale: 3 },
@@ -33,9 +31,10 @@ for (const d of devices) {
   await context.addInitScript(() => localStorage.clear());
   const page = await context.newPage();
   let fail = false;
-  await page.route("https://api.coinbase.com/**", (route) =>
+  await page.route("https://api.frankfurter.dev/**", (route) =>
     fail ? route.abort() : route.fulfill({ json: rates }),
   );
+  await page.route("https://cdn.jsdelivr.net/**", (route) => route.abort());
   const shot = async (state) => {
     await page.waitForTimeout(350);
     await page.screenshot({ path: join(out, `${d.name}-${state}.png`) });
