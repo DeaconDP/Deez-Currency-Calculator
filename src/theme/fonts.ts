@@ -39,7 +39,7 @@ export const LOOK_FONTS: Record<string, string> = {
   noir: "silk", // NEON NOIR
   grid: "tech", // THE GRID
   spice: "serif", // SPICE DUNES
-  tokyo: "dot", // NEO TOKYO
+  tokyo: "dot", // NEON CITY
   gold: "silk", // GOLDEN TICKET
   strawberry: "pop", // STRAWBERRY
   lemon: "round", // LEMON DROP

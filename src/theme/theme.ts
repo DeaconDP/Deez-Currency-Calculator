@@ -389,7 +389,7 @@ export const LOOK_PRESETS: {
   { id: "noir", label: "NEON NOIR", tier: "looks" },
   { id: "grid", label: "THE GRID", tier: "looks" },
   { id: "spice", label: "SPICE DUNES", tier: "looks" },
-  { id: "tokyo", label: "NEO TOKYO", tier: "looks" },
+  { id: "tokyo", label: "NEON CITY", tier: "looks" },
   // Cute Pack: original kawaii looks
   ...CUTE_LOOK_IDS.map((id) => ({ id, label: CUTE_LABELS[id], tier: "cute" as const })),
   { id: "gold", label: "GOLDEN TICKET", tier: "fan" },

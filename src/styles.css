@@ -1854,7 +1854,7 @@ button.list-row:active {
     repeating-radial-gradient(ellipse 160% 60% at 50% 120%, rgba(242, 160, 61, 0.07) 0 20px, transparent 20px 56px);
 }
 
-/* NEO TOKYO: red glow and CRT scanlines */
+/* NEON CITY: red glow and CRT scanlines */
 :root[data-look="tokyo"] body::after {
   background:
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 4px),
