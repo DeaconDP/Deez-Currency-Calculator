@@ -28,7 +28,7 @@ export const DEFAULT_DESIGN_THEME: DesignTheme = {
   control: "#2a2a48",
   controlText: "#f4f1e8",
   text: "#f4f1e8",
-  muted: "#a3a1c2",
+  muted: "#c6c4e4",
   money: "#ffd23f",
   error: "#ff6b6b",
   focus: "#ffd23f",
@@ -74,7 +74,7 @@ export const DESIGN_PRESETS: Record<
     control: "#306230",
     controlText: "#e0f8cf",
     text: "#e0f8cf",
-    muted: "#a8c880", // ≥ 4.5:1 on the Pocket surface
+    muted: "#c3e39c", // ≥ 7:1 on the Pocket surface
     money: "#c4f04a",
     error: "#ffb0a0",
     focus: "#c4f04a",
@@ -87,7 +87,7 @@ export const DESIGN_PRESETS: Record<
     control: "#26206a",
     controlText: "#f0e8ff",
     text: "#b8fff0",
-    muted: "#9aa8d8",
+    muted: "#b7c3ec",
     money: "#00ff88",
     error: "#ff2d6a",
     focus: "#ff00ff",
@@ -114,7 +114,7 @@ export const DESIGN_PRESETS: Record<
     control: "#4b2580",
     controlText: "#e9ffd6",
     text: "#e9ffd6",
-    muted: "#b9a3d9",
+    muted: "#cfbdea",
     money: "#8cff3f",
     error: "#ff8a1f",
     focus: "#ff8a1f",
@@ -127,7 +127,7 @@ export const DESIGN_PRESETS: Record<
     control: "#1b2a3a",
     controlText: "#e6f1ff",
     text: "#e6f1ff",
-    muted: "#8aa4bf",
+    muted: "#adc3da",
     money: "#ff3ea5",
     error: "#ff6b3d",
     focus: "#2ee6ff",
@@ -264,7 +264,9 @@ export function loadDesignTheme(): DesignTheme {
   try {
     const raw = localStorage.getItem(THEME_KEY);
     if (!raw) return { ...DEFAULT_DESIGN_THEME };
-    return normalizeDesignTheme(JSON.parse(raw) as Partial<DesignTheme>);
+    const stored = normalizeDesignTheme(JSON.parse(raw) as Partial<DesignTheme>);
+    // a named look follows its current palette, not the colours it was saved with
+    return stored.presetId === "custom" ? stored : getPresetTheme(stored.presetId);
   } catch {
     return { ...DEFAULT_DESIGN_THEME };
   }
@@ -281,9 +283,9 @@ export function saveDesignTheme(theme: DesignTheme) {
 const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
   default: {
     "--edge": "#000000",
-    "--hi": "rgba(255, 255, 255, 0.16)",
+    "--hi": "rgba(255, 255, 255, 0.26)",
     "--lo": "rgba(0, 0, 0, 0.42)",
-    "--line": "rgba(255, 255, 255, 0.12)",
+    "--line": "rgba(255, 255, 255, 0.3)",
     "--live": "#4be37a",
     "--warn": "#ffb43f",
   },
@@ -291,7 +293,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--edge": "#000000",
     "--hi": "rgba(184, 255, 240, 0.18)",
     "--lo": "rgba(0, 0, 0, 0.45)",
-    "--line": "rgba(184, 255, 240, 0.16)",
+    "--line": "rgba(184, 255, 240, 0.34)",
     "--live": "#00ff88",
     "--warn": "#ffcc00",
   },
@@ -299,7 +301,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--edge": "#081808",
     "--hi": "rgba(224, 248, 207, 0.16)",
     "--lo": "rgba(8, 24, 8, 0.45)",
-    "--line": "rgba(196, 240, 74, 0.2)",
+    "--line": "rgba(196, 240, 74, 0.38)",
     "--live": "#c4f04a",
     "--warn": "#e0f8cf",
   },
@@ -315,7 +317,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--edge": "#000000",
     "--hi": "rgba(0, 255, 65, 0.14)",
     "--lo": "rgba(0, 0, 0, 0.5)",
-    "--line": "rgba(0, 255, 65, 0.2)",
+    "--line": "rgba(0, 255, 65, 0.4)",
     "--live": "#00ff41",
     "--warn": "#d4ff3a",
   },
@@ -323,7 +325,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--edge": "#000000",
     "--hi": "rgba(140, 255, 63, 0.14)",
     "--lo": "rgba(0, 0, 0, 0.5)",
-    "--line": "rgba(255, 138, 31, 0.28)",
+    "--line": "rgba(255, 138, 31, 0.5)",
     "--live": "#8cff3f",
     "--warn": "#ff8a1f",
   },
@@ -331,7 +333,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--edge": "#000000",
     "--hi": "rgba(230, 241, 255, 0.14)",
     "--lo": "rgba(0, 0, 0, 0.5)",
-    "--line": "rgba(46, 230, 255, 0.2)",
+    "--line": "rgba(46, 230, 255, 0.4)",
     "--live": "#2ee6ff",
     "--warn": "#ffb000",
   },
@@ -339,7 +341,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--edge": "#000000",
     "--hi": "rgba(0, 229, 255, 0.2)",
     "--lo": "rgba(0, 0, 0, 0.5)",
-    "--line": "rgba(0, 229, 255, 0.3)",
+    "--line": "rgba(0, 229, 255, 0.45)",
     "--live": "#00e5ff",
     "--warn": "#ff8c1a",
   },
@@ -347,7 +349,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--edge": "#000000",
     "--hi": "rgba(251, 232, 200, 0.14)",
     "--lo": "rgba(0, 0, 0, 0.5)",
-    "--line": "rgba(242, 160, 61, 0.22)",
+    "--line": "rgba(242, 160, 61, 0.42)",
     "--live": "#4fa3ff",
     "--warn": "#f2a03d",
   },
@@ -355,7 +357,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--edge": "#000000",
     "--hi": "rgba(255, 255, 255, 0.16)",
     "--lo": "rgba(0, 0, 0, 0.5)",
-    "--line": "rgba(255, 42, 42, 0.25)",
+    "--line": "rgba(255, 42, 42, 0.5)",
     "--live": "#ff2a2a",
     "--warn": "#ffd23f",
   },
@@ -364,7 +366,7 @@ const LOOK_EXTRAS: Partial<Record<DesignPresetId, Record<string, string>>> = {
     "--edge": "#000000",
     "--hi": "rgba(255, 226, 122, 0.2)",
     "--lo": "rgba(0, 0, 0, 0.5)",
-    "--line": "rgba(255, 204, 51, 0.22)",
+    "--line": "rgba(255, 204, 51, 0.42)",
     "--live": "#ffcc33",
     "--warn": "#ffe27a",
   },

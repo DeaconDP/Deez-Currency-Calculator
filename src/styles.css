@@ -1,6 +1,7 @@
 /* Deez Currency Calculator — "cartridge LCD" pixel UI.
-   Rules: Press Start 2P only at 8 / 16 / 24px (its 8px grid), 2px art pixels,
-   square corners, hard 4px shadows, whole-pixel motion only. */
+   Rules: Press Start 2P at 12 / 16 / 24 / 32 / 40px (labels never under 12px; 12px
+   is a whole number of device pixels per font pixel at 2x), 2px art pixels, square
+   corners, hard 4-6px shadows, whole-pixel motion only. */
 
 @font-face {
   font-family: "Press Start 2P";
@@ -17,7 +18,7 @@
   --control: #2a2a48;
   --control-text: #f4f1e8;
   --text: #f4f1e8;
-  --muted: #a3a1c2;
+  --muted: #c6c4e4;
   --money: #ffd23f;
   --error: #ff6b6b;
   --focus: #ffd23f;
@@ -25,18 +26,17 @@
   --live: #4be37a;
   --warn: #ffb43f;
   --edge: #000;
-  --hi: rgba(255, 255, 255, 0.16);
+  --hi: rgba(255, 255, 255, 0.26);
   --lo: rgba(0, 0, 0, 0.42);
-  --line: rgba(255, 255, 255, 0.12);
+  --line: rgba(255, 255, 255, 0.3);
   --well: rgba(0, 0, 0, 0.42);
   --on-money: #000;
   --dot: rgba(255, 255, 255, 0.05);
   --gutter: 16px;
-  --currency-col: 112px;
 
   color-scheme: dark;
   font-family: "Press Start 2P", var(--script-font), ui-monospace, monospace;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 16px;
   background: var(--background);
   color: var(--text);
@@ -173,7 +173,7 @@ body::before {
 .btn {
   min-height: 48px;
   padding: 0 12px;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 16px;
 }
 
@@ -182,13 +182,13 @@ body::before {
 .shell {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   width: 100%;
   max-width: 480px;
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 16px)
+  padding: calc(env(safe-area-inset-top) + 12px)
     calc(env(safe-area-inset-right) + var(--gutter))
     calc(env(safe-area-inset-bottom) + 24px)
     calc(env(safe-area-inset-left) + var(--gutter));
@@ -210,19 +210,19 @@ body::before {
 .brand {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
 
 /* The logo sprite is used as a mask so it takes each look's accent colour. */
 .brand-mark {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 48px;
+  height: 48px;
   flex: none;
   background: var(--money);
-  -webkit-mask: url("/sprites/btc-chart.png") center / 32px 32px no-repeat;
-  mask: url("/sprites/btc-chart.png") center / 32px 32px no-repeat;
+  -webkit-mask: url("/sprites/btc-chart.png") center / 48px 48px no-repeat;
+  mask: url("/sprites/btc-chart.png") center / 48px 48px no-repeat;
 }
 
 /* the mask would clip a shadow on the logo itself, so the wrapper casts it */
@@ -239,22 +239,22 @@ body::before {
 .wordmark {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   margin: 0;
-  font-weight: 400;
+  font-weight: inherit;
 }
 
 .wordmark-main {
-  font-size: 16px;
-  line-height: 16px;
+  font-size: 32px;
+  line-height: 32px;
   color: var(--money);
   text-shadow: 2px 2px 0 var(--edge);
 }
 
 .wordmark-sub {
-  font-size: 8px;
-  line-height: 8px;
-  color: var(--muted);
+  font-size: 12px;
+  line-height: 12px;
+  color: var(--text);
 }
 
 .topbar-actions {
@@ -272,40 +272,38 @@ body::before {
 }
 
 .panel {
-  padding: 16px;
+  padding: 14px 14px 16px;
   background: var(--surface);
   border: 2px solid var(--edge);
   box-shadow:
     inset 2px 2px 0 var(--hi),
-    0 4px 0 var(--edge);
+    0 6px 0 var(--edge);
 }
 
-/* label + aside on one line, the field below; DOM order is label, field,
-   aside, so VoiceOver hears what a field is before its COPY / DONE */
+/* what it is + its currency on one line, the amount window full width below.
+   DOM order is label, field, currency, so VoiceOver hears what a field is first */
 .leg {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "label aside"
-    "row row"
-    "sats sats";
-  column-gap: 8px;
+    "label currency"
+    "well well";
+  gap: 8px 12px;
 }
 
 .leg-label {
   grid-area: label;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
   min-width: 0;
-  height: 24px;
-  margin-bottom: 8px;
-  white-space: nowrap;
 }
 
 .leg-role {
-  flex: none;
-  color: var(--muted);
+  font-size: 16px;
+  line-height: 16px;
+  color: var(--text);
 }
 
 .leg.is-driven .leg-role {
@@ -313,30 +311,39 @@ body::before {
 }
 
 .leg-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--text);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  line-height: 14px;
+  color: var(--muted);
 }
 
+.leg-sats.is-long {
+  letter-spacing: -1px;
+}
+
+/* the strip along the bottom of the amount window: COPY / DONE, notices, sats.
+   It is always there, so nothing on the page moves when they come and go. */
 .leg-aside {
-  grid-area: aside;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
-  height: 24px;
+  width: 100%;
+  height: 32px;
 }
 
-/* right-aligned under the amount, not under the currency button */
 .leg-sats {
-  grid-area: sats;
-  margin: 4px 0 0;
-  padding-right: calc(var(--currency-col) + 8px + 10px);
+  margin-left: auto;
+  line-height: 14px;
   text-align: right;
   color: var(--muted);
 }
 
 .field-error {
+  margin-left: auto; /* DONE has the left of the strip */
   color: var(--error);
 }
 
@@ -346,12 +353,16 @@ body::before {
 
 .copy-btn {
   position: relative;
-  height: 24px;
-  padding: 2px 8px 0;
-  background: transparent;
-  color: var(--money);
-  border: 2px solid var(--money);
-  font-size: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 28px;
+  padding: 2px 10px 0;
+  background: var(--money);
+  color: var(--on-money);
+  border: 2px solid var(--edge);
+  font-size: 12px;
   line-height: 16px;
 }
 
@@ -363,16 +374,33 @@ body::before {
 }
 
 .copy-btn:active {
-  background: var(--money);
-  color: var(--on-money);
+  background: var(--control);
+  color: var(--control-text);
 }
 
 .leg-row {
-  grid-area: row;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 112px;
-  gap: 8px;
-  padding-bottom: 4px;
+  display: contents;
+}
+
+.leg .well {
+  grid-area: well;
+  position: relative;
+  flex-direction: column;
+  gap: 0;
+  height: 92px;
+  padding: 4px 8px;
+  border-width: 4px;
+}
+
+.leg .well input {
+  flex: none;
+  height: 54px; /* room for a comma's tail; the strip tucks under it */
+  margin-bottom: -6px;
+  padding: 10px 0 6px;
+}
+
+.leg.is-driven .well:not(:focus-within) {
+  border-color: var(--money);
 }
 
 .well {
@@ -417,21 +445,33 @@ body::before {
   border: 0;
   border-radius: 0;
   outline: none;
-  font-size: 24px;
-  line-height: 32px;
+  font-size: 40px;
+  line-height: 40px;
   text-align: right;
   color: var(--text);
   caret-color: var(--money);
   /* two-tone "score counter" digits */
-  text-shadow: 0 2px 0 color-mix(in srgb, currentColor 30%, transparent);
+  text-shadow: 0 3px 0 color-mix(in srgb, currentColor 30%, transparent);
   -webkit-user-select: text;
   user-select: text;
   -webkit-appearance: none;
   appearance: none;
 }
 
+.well input[data-size="32"] {
+  font-size: 32px;
+}
+
+.well input[data-size="24"] {
+  font-size: 24px;
+}
+
 .well input[data-size="16"] {
   font-size: 16px;
+}
+
+.well input[data-size="12"] {
+  font-size: 12px;
 }
 
 .well input[data-size="8"] {
@@ -440,7 +480,7 @@ body::before {
 
 .well input::placeholder {
   color: var(--muted);
-  opacity: 0.6;
+  opacity: 0.8;
 }
 
 /* the native highlight is muddy over pixel digits; the well inverts instead */
@@ -461,6 +501,10 @@ body::before {
   caret-color: transparent; /* iOS draws selection handles in the caret colour */
 }
 
+.well.is-replacing :is(.field-error, .leg-sats) {
+  color: var(--on-money);
+}
+
 .leg.is-driven .well input {
   color: var(--money);
 }
@@ -469,11 +513,13 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  height: 56px;
-  padding: 0 12px 0 14px;
-  font-size: 16px;
-  line-height: 16px;
+  gap: 10px;
+  grid-area: currency;
+  height: 48px;
+  margin-bottom: 4px;
+  padding: 0 10px 0 12px;
+  font-size: 24px;
+  line-height: 24px;
 }
 
 .currency-trigger-code {
@@ -483,10 +529,8 @@ body::before {
 .divider {
   position: relative;
   display: flex;
-  align-items: center;
   justify-content: center;
-  height: 48px;
-  margin: 8px 0 12px;
+  margin: 12px 0 16px;
 }
 
 .divider::before {
@@ -495,25 +539,34 @@ body::before {
   left: 0;
   right: 0;
   top: 50%;
-  height: 2px;
+  height: 4px;
   margin-top: -2px;
   background: var(--line);
 }
 
 .swap {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 4px 16px 4px 12px;
   background: var(--money);
   color: var(--on-money);
   border: 2px solid var(--edge);
+  /* a surface-coloured gap keeps the rule off the button */
   box-shadow:
     inset 2px 2px 0 rgba(255, 255, 255, 0.45),
     inset -4px -4px 0 rgba(0, 0, 0, 0.22),
-    0 4px 0 var(--edge);
+    0 4px 0 var(--edge),
+    -8px 0 0 var(--surface),
+    8px 0 0 var(--surface);
+}
+
+.swap-cap {
+  min-width: 0;
+  text-align: left;
 }
 
 .swap:active {
@@ -552,7 +605,7 @@ body::before {
   box-shadow:
     inset 2px 2px 0 var(--hi),
     0 4px 0 var(--edge);
-  font-size: 8px;
+  font-size: 12px;
   line-height: 16px;
 }
 
@@ -575,8 +628,9 @@ body::before {
 }
 
 .status-dot {
-  width: 8px;
-  height: 8px;
+  flex: none;
+  width: 12px;
+  height: 12px;
   margin-right: 2px;
   background: var(--tone);
   box-shadow: 0 0 0 2px var(--edge);
@@ -594,20 +648,24 @@ body::before {
 }
 
 .status-label {
+  flex: none;
+  font-size: 16px;
   color: var(--tone);
 }
 
 .status-when {
   margin-left: auto;
+  text-align: right;
   color: var(--muted);
 }
 
 .status-refresh {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin: -6px -6px -6px 4px;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: -4px -4px -4px 4px;
   color: var(--control-text);
   background: var(--control);
   border: 2px solid var(--edge);
@@ -643,9 +701,8 @@ body::before {
 }
 
 .status-inverse {
-  font-size: 8px;
+  font-size: 12px;
   line-height: 16px;
-  color: var(--muted);
   margin-top: -4px;
 }
 
@@ -658,6 +715,10 @@ body::before {
 }
 
 .foot span {
+  text-wrap: balance;
+}
+
+.foot b {
   white-space: nowrap;
 }
 
@@ -717,14 +778,21 @@ dialog.sheet::backdrop {
 
 .sheet-title {
   margin: 0;
-  font-size: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 24px;
   line-height: 24px;
-  font-weight: 400;
+  font-weight: inherit;
   color: var(--money);
   text-shadow: 2px 2px 0 var(--edge);
 }
 
+.sheet-title.is-long {
+  font-size: 16px;
+}
+
 .close {
+  flex: none;
   display: grid;
   place-items: center;
   width: 44px;
@@ -751,7 +819,7 @@ dialog.sheet::backdrop {
 
 .search-well input::placeholder {
   color: var(--muted);
-  opacity: 0.6;
+  opacity: 0.8;
   text-shadow: none;
 }
 
@@ -779,9 +847,9 @@ dialog.sheet::backdrop {
 
 .group-label {
   margin: 0 0 8px;
-  font-size: 8px;
+  font-size: 16px;
   line-height: 16px;
-  font-weight: 400;
+  font-weight: inherit;
   color: var(--money);
 }
 
@@ -796,12 +864,12 @@ dialog.sheet::backdrop {
 
 .currency-option {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 56px;
-  padding: 0 16px;
+  min-height: 60px;
+  padding: 8px 12px 8px 14px;
   background: transparent;
   border: 0;
   border-bottom: 2px solid var(--line);
@@ -847,16 +915,15 @@ dialog.sheet::backdrop {
 }
 
 .opt-code {
-  font-size: 16px;
-  line-height: 16px;
+  font-size: 24px;
+  line-height: 24px;
   padding-top: 2px;
 }
 
 .opt-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted);
+  min-width: 0;
+  overflow-wrap: break-word;
+  color: var(--text);
 }
 
 .opt-tag {
@@ -870,7 +937,13 @@ dialog.sheet::backdrop {
   display: block;
 }
 
-.opt-tag,
+/* under the name: a row is never wide enough for both */
+.opt-tag {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+}
+
 .currency-option .icon-check {
   grid-column: 3;
   grid-row: 1;
@@ -884,7 +957,7 @@ dialog.sheet::backdrop {
 
 .currency-option.is-selected {
   background: var(--control);
-  box-shadow: inset 4px 0 0 var(--money);
+  box-shadow: inset 6px 0 0 var(--money);
 }
 
 .currency-option.is-selected .icon-check {
@@ -917,7 +990,7 @@ dialog.sheet::backdrop {
   gap: 12px;
   min-height: 72px;
   padding: 12px;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 16px;
   text-align: left;
 }
@@ -926,7 +999,7 @@ dialog.sheet::backdrop {
 .look[aria-checked="true"] {
   border-color: var(--money);
   box-shadow:
-    inset 2px 2px 0 var(--lo),
+    inset 0 0 0 2px var(--money),
     0 0 0 var(--edge);
 }
 
@@ -1020,7 +1093,8 @@ button.list-row:active {
 
 /* information rows read differently from tappable ones */
 .list-row.is-static .row-title {
-  font-size: 8px;
+  flex: none;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -1105,7 +1179,7 @@ button.list-row:active {
   margin: 8px 0 24px;
   font-size: 16px;
   line-height: 24px;
-  font-weight: 400;
+  font-weight: inherit;
   text-align: center;
 }
 
@@ -1157,16 +1231,20 @@ button.list-row:active {
 /* ---------- larger screens ---------- */
 
 @media (max-width: 389px) {
-  :root {
-    --currency-col: 96px;
+  .currency-option {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
   }
 
-  .leg-row {
-    grid-template-columns: minmax(0, 1fr) 96px;
+  .opt-code {
+    font-size: 16px;
+    line-height: 16px;
   }
+}
 
-  .currency-trigger {
-    padding: 0 8px 0 10px;
+@media (max-width: 359px) {
+  .sheet-title,
+  .fonts .font-sample {
+    font-size: 16px;
   }
 }
 
@@ -1203,7 +1281,7 @@ button.list-row:active {
 }
 
 /* ---------- large text (system Dynamic Type or Settings › Large text) ----------
-   Every 8px label steps up to 16px; amounts and titles keep their size. */
+   Every 12px label steps up to 16px; amounts and titles keep their size. */
 :root[data-text="large"] {
   font-size: 16px;
   line-height: 24px;
@@ -1215,42 +1293,21 @@ button.list-row:active {
   line-height: 24px;
 }
 
-:root[data-text="large"] .leg-label {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 4px;
-  height: auto;
-  white-space: normal;
+:root[data-text="large"] .leg-name {
+  line-height: 20px;
+}
+
+:root[data-text="large"] .leg .well {
+  height: 108px;
 }
 
 :root[data-text="large"] .leg-aside {
-  align-self: end;
-  height: auto;
-  min-height: 36px; /* DONE/COPY appearing never shifts the layout */
-  margin-bottom: 8px;
+  height: 40px;
 }
 
-/* Large Text: the caption gets its own line above the gold button */
-:root[data-text="large"] .divider {
-  flex-direction: column;
-  gap: 8px;
-  height: auto;
-}
-
-:root[data-text="large"] .divider::before {
-  top: auto;
-  bottom: 24px;
-}
-
-:root[data-text="large"] .swap-cap {
-  position: static;
-  max-width: none;
-  padding: 0;
-  transform: none;
-  background: none;
+:root[data-text="large"] .done-btn {
+  height: 36px;
   font-size: 16px;
-  line-height: 24px;
 }
 
 :root[data-text="large"] .copy-btn {
@@ -1261,33 +1318,7 @@ button.list-row:active {
   padding: 12px 16px;
 }
 
-:root[data-text="large"] .opt-name {
-  white-space: normal;
-}
-
-:root[data-text="large"] .opt-tag {
-  grid-row: 2;
-  grid-column: 2;
-  justify-self: start;
-  margin-top: 4px;
-}
-
-
 /* ---------- round 7: guidance, pairs, previews, motion ---------- */
-
-.swap-cap {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  max-width: calc(50% - 32px);
-  padding-right: 8px;
-  transform: translateY(-50%);
-  background: var(--surface);
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .status-rate {
   color: var(--text);
@@ -1358,19 +1389,20 @@ button.list-row:active {
   text-wrap: balance;
 }
 
-/* DONE lives inside the amount window (left of the number): Android's
-   Cut/Copy bar appears above the text and could cover anything over it */
+/* DONE sits in the strip under the number: Android's Cut/Copy bar appears
+   above the text and could cover anything over it */
 .done-btn {
-  position: relative;
-  flex: none;
-  order: -1;
-  height: 32px;
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  z-index: 1;
+  height: 28px;
   padding: 2px 8px 0;
   background: var(--control);
   color: var(--control-text);
   border: 2px solid var(--edge);
   box-shadow: inset 2px 2px 0 var(--hi), inset -2px -2px 0 var(--lo);
-  font-size: 8px;
+  font-size: 12px;
   line-height: 16px;
 }
 
@@ -1391,12 +1423,6 @@ button.list-row:active {
   border-color: var(--on-money);
 }
 
-.copy-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .copy-btn .icon-check {
   width: 8px;
   height: 8px;
@@ -1404,26 +1430,26 @@ button.list-row:active {
 
 .look-lcd {
   align-self: stretch;
-  padding: 4px 6px 2px;
+  padding: 8px 6px 4px;
   border: 2px solid;
   text-align: right;
-  font-size: 8px;
-  line-height: 8px;
+  font-size: 16px;
+  line-height: 16px;
 }
 
 .switch {
-  width: 64px;
+  width: 80px;
 }
 
 [aria-checked="true"] > .switch .switch-knob {
-  left: 38px;
+  left: 54px;
 }
 
 .switch-text {
   position: absolute;
-  top: 8px;
-  font-size: 8px;
-  line-height: 8px;
+  top: 7px;
+  font-size: 12px;
+  line-height: 12px;
 }
 
 .switch-on {
@@ -1531,7 +1557,7 @@ button.list-row:active {
 }
 
 .foot-credit b {
-  font-weight: 400;
+  font-weight: inherit;
   color: var(--money);
 }
 
@@ -1574,8 +1600,8 @@ button.list-row:active {
   align-items: center;
   gap: 4px;
   color: var(--money);
-  font-size: 8px;
-  line-height: 8px;
+  font-size: 12px;
+  line-height: 12px;
 }
 
 .look[data-locked="true"] .look-lock {
@@ -1583,7 +1609,7 @@ button.list-row:active {
 }
 
 .look[data-locked="true"] :is(.look-swatch, .look-lcd) {
-  opacity: 0.55;
+  opacity: 0.85;
 }
 
 .icon-lock {
@@ -1605,8 +1631,8 @@ button.list-row:active {
   background: var(--money);
   color: var(--background);
   border: 2px solid var(--edge);
-  font-size: 8px;
-  line-height: 8px;
+  font-size: 12px;
+  line-height: 12px;
   white-space: nowrap;
 }
 
@@ -1628,7 +1654,7 @@ button.list-row:active {
 .support-intro,
 .support-message {
   margin: 0;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 16px;
   color: var(--muted);
 }
@@ -1665,7 +1691,7 @@ button.list-row:active {
   color: var(--money);
   font-size: 16px;
   line-height: 16px;
-  font-weight: 400;
+  font-weight: inherit;
 }
 
 .offer-title .px-icon {
@@ -1676,7 +1702,7 @@ button.list-row:active {
 
 .offer-text {
   margin: 0;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 16px;
 }
 
@@ -1750,20 +1776,23 @@ button.list-row:active {
 }
 
 .preview-kicker {
-  font-size: 8px;
-  line-height: 8px;
+  font-size: 12px;
+  line-height: 12px;
   color: var(--muted);
   animation: blink 1s steps(1) infinite;
 }
 
 .preview-label b {
-  font-weight: 400;
-  font-size: 8px;
-  line-height: 8px;
+  font-weight: inherit;
+  font-size: 12px;
+  line-height: 12px;
   color: var(--money);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.preview-bar .btn {
+  flex: none;
+  padding: 0 8px;
 }
 
 .preview-unlock {
@@ -1886,7 +1915,7 @@ button.list-row:active {
 
 .fonts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 8px;
   padding-bottom: 4px;
 }
@@ -1916,6 +1945,7 @@ button.list-row:active {
 
 .font-opt[aria-checked="true"] {
   border-color: var(--money);
+  box-shadow: inset 0 0 0 2px var(--money);
 }
 
 .font-opt[aria-checked="true"] .font-name {
@@ -1923,15 +1953,15 @@ button.list-row:active {
 }
 
 .font-sample {
-  font-size: 16px;
-  line-height: 16px;
+  font-size: 24px;
+  line-height: 24px;
   color: var(--money);
   white-space: nowrap;
 }
 
 .font-name {
-  font-size: 8px;
-  line-height: 8px;
+  font-size: 12px;
+  line-height: 12px;
 }
 
 .font-lock {
@@ -1947,5 +1977,5 @@ button.list-row:active {
 }
 
 .font-opt[data-locked="true"] .font-sample {
-  opacity: 0.55;
+  opacity: 0.85;
 }

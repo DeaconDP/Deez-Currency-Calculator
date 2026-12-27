@@ -90,6 +90,37 @@
 
 /* ---- per-font selection: <html data-font="…"> (applyFont in fonts.ts) ---- */
 
+/* Weight: the faces ship in one weight, and the thin ones wash out at label
+   size, so they get a hairline stroke in the text colour. SYSTEM has real
+   weights and uses one. Samples in Settings reset what they inherit. */
+.font-sample {
+  font-weight: 400;
+  -webkit-text-stroke: 0;
+}
+
+:root[data-font="terminal"],
+.font-sample[data-sample="terminal"],
+:root[data-font="dot"],
+.font-sample[data-sample="dot"] {
+  -webkit-text-stroke: 0.6px currentColor;
+}
+
+:root[data-font="silk"],
+.font-sample[data-sample="silk"],
+:root[data-font="tech"],
+.font-sample[data-sample="tech"],
+:root[data-font="serif"],
+.font-sample[data-sample="serif"],
+:root[data-font="round"],
+.font-sample[data-sample="round"] {
+  -webkit-text-stroke: 0.35px currentColor;
+}
+
+:root[data-font="system"],
+.font-sample[data-sample="system"] {
+  font-weight: 700;
+}
+
 /* Form controls already use `font: inherit` (styles.css), so they follow the
    root font. Not repeated here: a rule like `:root[data-font] input` would
    out-rank styles.css's input font-size rules (fitInput's data-size). */

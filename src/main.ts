@@ -346,17 +346,17 @@ const leg = (
       <div class="well">
         <button id="${inputId}-done" class="done-btn" type="button" aria-label="${t("doneAria")}" hidden>${t("done")}</button>
         <input id="${inputId}" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="28" placeholder="--" value="${value}" aria-describedby="${inputId}-error">
+        <span class="leg-aside">
+          <button id="${inputId}-copy" class="copy-btn" type="button" hidden>${t("copy")}</button>
+          <span id="${inputId}-error" class="field-error"></span>
+          <span id="${inputId}-sats" class="leg-sats" hidden></span>
+        </span>
       </div>
       <button id="${triggerId}" class="currency-trigger" type="button" aria-haspopup="dialog" aria-controls="currency-picker">
         <span class="currency-trigger-code">${code}</span>
         ${chevronIcon}
       </button>
     </div>
-    <span class="leg-aside">
-      <span id="${inputId}-error" class="field-error"></span>
-      <button id="${inputId}-copy" class="copy-btn" type="button" hidden>${t("copy")}</button>
-    </span>
-    <span id="${inputId}-sats" class="leg-sats" hidden></span>
   </div>`;
 
 /** For translated text placed in markup that may contain &, < or >. */
@@ -365,7 +365,7 @@ const escapeHtml = (s: string) =>
 
 const sheetHead = (titleId: string, title: string, closeLabel: string) => `
   <div class="sheet-head">
-    <h2 id="${titleId}" class="sheet-title">${title}</h2>
+    <h2 id="${titleId}" class="sheet-title${title.length > 11 && !title.includes(" ") ? " is-long" : ""}">${title}</h2>
     <button class="close" type="button" aria-label="${closeLabel}">${closeIcon}</button>
   </div>`;
 
@@ -394,8 +394,7 @@ app.innerHTML = `
       <div class="panel">
         ${leg("top", "amount", "from-trigger", prefs.from, prefs.amount)}
         <div class="divider">
-          <span id="swap-cap" class="swap-cap" aria-hidden="true"></span>
-          <button id="swap" class="swap" type="button" aria-label="${t("flipAria")}" title="${t("flipTitle")}">${flipIcon}</button>
+          <button id="swap" class="swap" type="button" aria-label="${t("flipAria")}" title="${t("flipTitle")}">${flipIcon}<span id="swap-cap" class="swap-cap" aria-hidden="true"></span></button>
         </div>
         ${leg("bottom", "result", "to-trigger", prefs.to, prefs.result)}
       </div>
@@ -694,15 +693,18 @@ function syncCurrencyTriggers() {
 
 const nameOf = (code: string) => getCurrency(code)?.name ?? code;
 
+/** Amount sizes, biggest first (styles.css sizes the input from data-size). */
+const AMOUNT_SIZES = [40, 32, 24, 16, 12, 8];
 /** Fit the amount to its well: Press Start 2P is monospace, so 1 char = 1 em. */
 function fitInput(input: HTMLInputElement) {
   const chars = Math.max(input.value.length, 1);
   const width = input.clientWidth - 2;
   if (width <= 0) return;
   // While editing, never below 16px (readable, and iOS zooms inputs under 16px
-  // on focus). At rest a very long amount may drop to 8px rather than be cut off.
+  // on focus). At rest a very long amount may go smaller rather than be cut off.
   const editing = document.activeElement === input;
-  const size = chars * 24 <= width ? 24 : chars * 16 <= width || editing ? 16 : 8;
+  const floor = editing ? 16 : 8;
+  const size = AMOUNT_SIZES.find((px) => px <= floor || chars * px <= width) ?? floor;
   input.dataset.size = String(size);
 }
 
@@ -754,7 +756,8 @@ function paintSats(input: HTMLInputElement, code: string, id: string) {
     return;
   }
   const sats = new Big(parsed.normalized).times(1e8).round(0, Big.roundHalfUp);
-  node.textContent = t("sats", { sats: new Intl.NumberFormat().format(BigInt(sats.toFixed(0))) });
+  node.textContent = t("sats", { sats: new Intl.NumberFormat().format(BigInt(sats.toFixed(0))) }).replace(/^= /, "=\u00a0");
+  node.classList.toggle("is-long", node.textContent.length > 18);
   node.hidden = false;
 }
 
@@ -967,7 +970,8 @@ function rateDay() {
   if (!published) return "";
   // some banks already publish under tomorrow's date: never show a day in the future
   const day = new Date(Math.min(new Date(`${published}T00:00`).getTime(), Date.now()));
-  return day.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  // no-break spaces: "UPDATED 27 DEC" may wrap, but never inside the date
+  return day.toLocaleDateString(undefined, { day: "numeric", month: "short" }).replace(/ /g, "\u00a0");
 }
 
 function renderStatus() {
@@ -1448,11 +1452,19 @@ document.addEventListener("pointerdown", (event) => {
   const active = document.activeElement;
   if (
     (active === amount || active === result) &&
-    !(event.target as HTMLElement).closest(".well, .done-btn")
+    (!(event.target as HTMLElement).closest(".well") ||
+      (event.target as HTMLElement).closest(".copy-btn"))
   ) {
     (active as HTMLInputElement).blur();
   }
 });
+
+// The strip under a number belongs to its field: a tap there starts typing.
+for (const input of [amount, result]) {
+  input.closest(".well")!.addEventListener("click", (event) => {
+    if (event.target !== input && !(event.target as HTMLElement).closest("button")) input.focus();
+  });
+}
 
 fromTrigger.addEventListener("click", () => openCurrencyPicker("from"));
 toTrigger.addEventListener("click", () => openCurrencyPicker("to"));
