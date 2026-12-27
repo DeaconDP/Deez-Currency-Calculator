@@ -99,7 +99,7 @@ const messages: Messages = {
   fetchingRates: "CARICO I TASSI",
   updating: "AGGIORNAMENTO",
   fetchingLatest: "CARICO GLI ULTIMI TASSI",
-  latest: "AGGIORNATI",
+  latest: "ULTIMI",
   couldntUpdateRetry: "AGGIORNAMENTO FALLITO · TOCCA PER RIPROVARE",
   saved: "SALVATI",
   oldRatesCouldntUpdate: "TASSI VECCHI · AGGIORNAMENTO FALLITO",
