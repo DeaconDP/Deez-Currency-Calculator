@@ -65,7 +65,7 @@ export const DESIGN_PRESETS: Record<
     error: "#ff6666",
     focus: "#ffff00",
   },
-  // Shown as "GAMEBOY"; the id stays "soft" for compatibility.
+  // Shown as "POCKET"; the id stays "soft" for compatibility.
   soft: {
     ...DEFAULT_DESIGN_THEME,
     presetId: "soft",
@@ -74,7 +74,7 @@ export const DESIGN_PRESETS: Record<
     control: "#306230",
     controlText: "#e0f8cf",
     text: "#e0f8cf",
-    muted: "#a8c880", // ≥ 4.5:1 on the Gameboy surface
+    muted: "#a8c880", // ≥ 4.5:1 on the Pocket surface
     money: "#c4f04a",
     error: "#ffb0a0",
     focus: "#c4f04a",
@@ -381,7 +381,7 @@ export const LOOK_PRESETS: {
 }[] = [
   { id: "default", label: "NIGHT", tier: "free" },
   { id: "neon", label: "ARCADE", tier: "free" },
-  { id: "soft", label: "GAMEBOY", tier: "free" },
+  { id: "soft", label: "POCKET", tier: "free" },
   { id: "high-contrast", label: "CONTRAST", tier: "free" },
   // Looks Pack: film-inspired palettes with original names (no film trademarks)
   { id: "rain", label: "DIGITAL RAIN", tier: "looks" },

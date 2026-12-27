@@ -78,7 +78,7 @@ for (const d of devices) {
   await page.locator("#design-open").click();
   await page.locator('[data-preset="soft"]').click();
   await page.keyboard.press("Escape");
-  await shot("08b-gameboy-look");
+  await shot("08b-pocket-look");
   await page.locator("#design-open").click();
   await page.locator('[data-preset="neon"]').click();
   await page.keyboard.press("Escape");

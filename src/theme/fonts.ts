@@ -32,7 +32,7 @@ export const FONTS: FontOption[] = [
 export const LOOK_FONTS: Record<string, string> = {
   default: "pixel", // NIGHT
   neon: "pixel", // ARCADE
-  soft: "pixel", // GAMEBOY
+  soft: "pixel", // POCKET
   "high-contrast": "pixel", // CONTRAST
   rain: "terminal", // DIGITAL RAIN
   mecha: "dot", // MECHA
