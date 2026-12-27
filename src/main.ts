@@ -1875,7 +1875,7 @@ document.addEventListener("visibilitychange", () => {
   // leaving the app ends a preview: the look isn't theirs until they buy it
   if (document.visibilityState !== "visible") return endPreview();
   applyTextSize(); // the iOS text size may have changed meanwhile
-  if (table && (lastFetchFailed || !isFresh(table.fetchedAt))) void loadRates();
+  if (lastFetchFailed || (table && !isFresh(table.fetchedAt))) void loadRates();
   else renderStatus();
 });
 window.setInterval(() => {

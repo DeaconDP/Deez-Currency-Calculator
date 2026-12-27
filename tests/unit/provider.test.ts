@@ -148,6 +148,16 @@ describe("falling back", () => {
     expect(table.provider).toBe("Frankfurter + Currency-API");
   });
 
+  it("prefers the backup when the primary has stopped updating", async () => {
+    stub(
+      () => Response.json(all.map((code) => row(code, 2, "2026-01-05"))),
+      backup,
+    );
+    const table = await createRateProvider().getRates("ZAR");
+    expect(table.rates.USD).toBe("3");
+    expect(table.dates.USD).toBe(today);
+  });
+
   it("keeps a partial primary table when the backup fails", async () => {
     stub(primary(["USD"]), fail(500));
     const table = await createRateProvider().getRates("ZAR");
@@ -256,7 +266,7 @@ describe("keeping the newest rates", () => {
       GBP: "1.5",
     });
     expect(result.dates.USD).toBe("2026-12-26");
-    expect(result.provider).toBe("Frankfurter + Currency-API");
+    expect(result.provider).toBe("Currency-API + Frankfurter");
   });
 
   it("takes the new table when it is as new, or for another currency", () => {
@@ -278,5 +288,8 @@ describe("cache freshness", () => {
   it("uses a one hour boundary", () => {
     expect(isFresh(0, 3_599_999)).toBe(true);
     expect(isFresh(0, 3_600_000)).toBe(false);
+  });
+  it("doesn't trust a fetch time in the future", () => {
+    expect(isFresh(1_000, 999)).toBe(false);
   });
 });

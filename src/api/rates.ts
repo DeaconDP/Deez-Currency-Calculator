@@ -156,7 +156,7 @@ export function keepNewest(
   if (!kept.length) return loaded;
   const pick = (from: Record<string, string>) =>
     Object.fromEntries(kept.map((code) => [code, from[code]]));
-  const sources = `${saved.provider} + ${loaded.provider}`.split(" + ");
+  const sources = `${loaded.provider} + ${saved.provider}`.split(" + ");
   return {
     ...loaded,
     rates: { ...loaded.rates, ...pick(saved.rates) },
@@ -165,7 +165,7 @@ export function keepNewest(
   };
 }
 
-/** Uses the backup when the primary fails, or to fill in codes it lacks. */
+/** Uses the backup when the primary fails, is out of date or lacks a currency. */
 export class FallbackProvider implements ExchangeRateProvider {
   constructor(
     private primary: ExchangeRateProvider,
@@ -177,20 +177,19 @@ export class FallbackProvider implements ExchangeRateProvider {
     let primaryError: unknown;
     try {
       table = await this.primary.getRates(base, signal);
-      if (currencies.every(({ code }) => table?.rates[code])) return table;
+      const { rates, dates, fetchedAt } = table;
+      // a feed that stopped updating still answers: then the backup may be newer
+      const current = Object.values(dates).some((date) =>
+        isCurrentDate(date, fetchedAt),
+      );
+      if (current && currencies.every(({ code }) => rates[code])) return table;
     } catch (error) {
       if (signal?.aborted) throw error;
       primaryError = error;
     }
     try {
       const backup = await this.backup.getRates(base, signal);
-      if (!table) return backup;
-      return {
-        ...table,
-        rates: { ...backup.rates, ...table.rates },
-        dates: { ...backup.dates, ...table.dates },
-        provider: `${table.provider} + ${backup.provider}`,
-      };
+      return table ? keepNewest(backup, table) : backup;
     } catch (error) {
       if (table && !signal?.aborted) return table;
       throw signal?.aborted ? error : primaryError;

@@ -159,4 +159,5 @@ export async function clearRateCache() {
 /** The sources publish once a day, so checking once an hour is plenty. */
 export const FRESH_MS = 3_600_000;
 export const isFresh = (fetchedAt: number, now = Date.now()) =>
-  now - fetchedAt < FRESH_MS;
+  // a time in the future means the phone's clock was wrong back then: fetch again
+  now >= fetchedAt && now - fetchedAt < FRESH_MS;
