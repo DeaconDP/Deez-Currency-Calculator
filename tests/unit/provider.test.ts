@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createRateProvider,
+  keepNewest,
   parseCurrencyApi,
   parseFrankfurter,
 } from "../../src/api/rates";
@@ -50,6 +51,13 @@ describe("Frankfurter responses", () => {
     expect(Object.keys(table.rates).sort()).toEqual(["USD", "ZAR"]);
   });
 
+  it("still works when the phone's clock is weeks ahead", () => {
+    const ahead = Date.parse("2027-02-01T12:00:00Z");
+    expect(parseFrankfurter([row("USD", 0.05)], "ZAR", ahead).rates.USD).toBe(
+      "0.05",
+    );
+  });
+
   it.each([[null], [{}], [[]], [[row("USD", 0)]], [{ status: 422 }]])(
     "rejects invalid payload %#",
     (payload) => expect(() => parseFrankfurter(payload, "ZAR", NOW)).toThrow(),
@@ -81,7 +89,10 @@ describe("Currency-API responses", () => {
 });
 
 describe("falling back", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   const today = new Date().toISOString().slice(0, 10);
   const all = currencies.filter((c) => c.code !== "ZAR").map((c) => c.code);
@@ -156,6 +167,45 @@ describe("falling back", () => {
     expect(urls).toHaveLength(0);
   });
 
+  it("doesn't try the backup when cancelled while the primary is loading", async () => {
+    const caller = new AbortController();
+    const urls = stub(() => {
+      caller.abort();
+      throw new DOMException("Aborted", "AbortError");
+    }, backup);
+    await expect(
+      createRateProvider().getRates("ZAR", caller.signal),
+    ).rejects.toThrow();
+    expect(urls).toHaveLength(1);
+  });
+
+  it("gives up on a silent primary after 6 seconds and uses the backup", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
+      url.includes("frankfurter")
+        ? new Promise((_resolve, reject) =>
+            init.signal?.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            ),
+          )
+        : Promise.resolve(backup()),
+    );
+    const pending = createRateProvider().getRates("ZAR");
+    await vi.advanceTimersByTimeAsync(6000);
+    expect((await pending).provider).toBe("Currency-API");
+  });
+
+  it("never settles for a week-old copy from the HTTP cache", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
+      backup(),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await createRateProvider().getRates("ZAR");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls)
+      expect(init.cache).toBe("no-cache");
+  });
+
   it("sends nothing but currency codes", async () => {
     const urls = stub(primary(["USD"]), backup);
     await createRateProvider().getRates("ZAR");
@@ -163,6 +213,64 @@ describe("falling back", () => {
       `https://api.frankfurter.dev/v2/rates?base=ZAR&quotes=${all.join(",")}`,
       "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/zar.min.json",
     ]);
+  });
+});
+
+describe("keeping the newest rates", () => {
+  const table = (
+    provider: string,
+    dates: Record<string, string>,
+    rate: string,
+  ) => ({
+    base: "ZAR",
+    provider,
+    dates,
+    rates: {
+      ZAR: "1",
+      ...Object.fromEntries(Object.keys(dates).map((c) => [c, rate])),
+    },
+    fetchedAt: NOW,
+  });
+
+  it("keeps a saved rate only when it is newer or missing from the new table", () => {
+    const saved = table(
+      "Frankfurter",
+      {
+        USD: "2026-12-26",
+        EUR: "2026-12-24",
+        GBP: "2026-12-26",
+        JPY: "2026-11-01",
+      },
+      "1.5",
+    );
+    const loaded = table(
+      "Currency-API",
+      { USD: "2026-12-24", EUR: "2026-12-26" },
+      "2.5",
+    );
+    const result = keepNewest(saved, loaded);
+    expect(result.rates).toEqual({
+      ZAR: "1",
+      USD: "1.5",
+      EUR: "2.5",
+      GBP: "1.5",
+    });
+    expect(result.dates.USD).toBe("2026-12-26");
+    expect(result.provider).toBe("Frankfurter + Currency-API");
+  });
+
+  it("takes the new table when it is as new, or for another currency", () => {
+    const loaded = table("Frankfurter", { USD: DAY }, "2.5");
+    expect(keepNewest(null, loaded)).toBe(loaded);
+    expect(keepNewest(table("Frankfurter", { USD: DAY }, "1.5"), loaded)).toBe(
+      loaded,
+    );
+    expect(
+      keepNewest(
+        { ...table("Frankfurter", { USD: "2026-12-28" }, "1.5"), base: "EUR" },
+        loaded,
+      ),
+    ).toBe(loaded);
   });
 });
 

@@ -220,6 +220,43 @@ test("shows the day the rate was published, not the download time", async ({ pag
   await expect(page.locator("#status-when")).toHaveText(`UPDATED ${shown.toUpperCase()}`);
 });
 
+test("ignores undated rates saved by 1.1.0", async ({ page }) => {
+  await page.route(FRANKFURTER, (route) => route.abort());
+  await page.route(CURRENCY_API, (route) => route.abort());
+  await page.goto("/");
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("deac-currency-cache", 1);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction("rates", "readwrite");
+          tx.objectStore("rates").put({ base: "ZAR", rates: { USD: "0.9" }, fetchedAt: Date.now(), provider: "Coinbase" });
+          tx.oncomplete = () => resolve();
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.locator("#rate-status")).toHaveAttribute("data-kind", "offline");
+  await expect(page.locator("#rate-status")).toContainText("NO SAVED RATES");
+  await expect(page.locator("#result")).toHaveValue("");
+});
+
+test("OFFLINE clears by itself once the network is back", async ({ page }) => {
+  await page.clock.install();
+  await mockRates(page);
+  await page.goto("/");
+  const status = page.locator("#rate-status");
+  await expect(status).toHaveAttribute("data-kind", "fresh");
+  await page.route(FRANKFURTER, (route) => route.abort());
+  await page.route(CURRENCY_API, (route) => route.abort());
+  await status.click();
+  await expect(status).toHaveAttribute("data-kind", "offline");
+  await mockRates(page);
+  await page.clock.runFor(61_000);
+  await expect(status).toHaveAttribute("data-kind", "fresh");
+});
+
 test("a tap arms replace without a native selection; the first key replaces", async ({ page }) => {
   await mockRates(page);
   await page.goto("/");

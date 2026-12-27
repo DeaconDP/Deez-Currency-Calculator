@@ -34,13 +34,14 @@ function buildTable(
   provider: string,
   rows: { code: string; rate: unknown; date: unknown }[],
   now: number,
+  ageFrom = now,
 ): RateTable {
   const rates: Record<string, string> = {};
   const dates: Record<string, string> = {};
   for (const { code, rate, date } of rows) {
     if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0)
       continue;
-    if (code === base || !isCurrentDate(date, now)) continue;
+    if (code === base || !isCurrentDate(date, ageFrom)) continue;
     // toFixed: tiny rates (ZAR to BTC) would print as "1.1e-6"
     rates[code] = new Big(rate).toFixed();
     dates[code] = date;
@@ -57,6 +58,13 @@ export function parseFrankfurter(
   now = Date.now(),
 ): RateTable {
   if (!Array.isArray(input)) throw invalid();
+  // Age is judged against the newest row, not the device clock: a phone whose
+  // date is set wrong must still get rates.
+  const newest = Math.max(
+    ...input.map(
+      (row) => Date.parse(isRecord(row) ? String(row.date) : "") || 0,
+    ),
+  );
   const rows = input.filter(
     (row): row is { quote: string; rate: unknown; date: unknown } =>
       isRecord(row) && row.base === base && typeof row.quote === "string",
@@ -66,6 +74,7 @@ export function parseFrankfurter(
     "Frankfurter",
     rows.map(({ quote, rate, date }) => ({ code: quote, rate, date })),
     now,
+    Math.min(now, newest),
   );
 }
 
@@ -98,6 +107,8 @@ async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
     const response = await fetch(url, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
+      // jsDelivr lets clients reuse a file for 7 days: always ask for the current one
+      cache: "no-cache",
       referrerPolicy: "no-referrer",
     });
     if (!response.ok)
@@ -129,6 +140,29 @@ export class CurrencyApiProvider implements ExchangeRateProvider {
     const url = `${CURRENCY_API}/${encodeURIComponent(base.toLowerCase())}.min.json`;
     return parseCurrencyApi(await fetchJson(url, signal), base);
   }
+}
+
+/** Keeps saved rates that are newer than the loaded ones (or missing from them). */
+export function keepNewest(
+  saved: RateTable | null,
+  loaded: RateTable,
+): RateTable {
+  if (saved?.base !== loaded.base) return loaded;
+  const kept = Object.keys(saved.dates).filter((code) =>
+    loaded.dates[code]
+      ? saved.dates[code] > loaded.dates[code]
+      : isCurrentDate(saved.dates[code], loaded.fetchedAt),
+  );
+  if (!kept.length) return loaded;
+  const pick = (from: Record<string, string>) =>
+    Object.fromEntries(kept.map((code) => [code, from[code]]));
+  const sources = `${saved.provider} + ${loaded.provider}`.split(" + ");
+  return {
+    ...loaded,
+    rates: { ...loaded.rates, ...pick(saved.rates) },
+    dates: { ...loaded.dates, ...pick(saved.dates) },
+    provider: [...new Set(sources)].join(" + "),
+  };
 }
 
 /** Uses the backup when the primary fails, or to fill in codes it lacks. */

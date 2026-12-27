@@ -4,7 +4,7 @@ import "./theme/fonts.css";
 import "./i18n/script-fonts.css";
 import Big from "big.js";
 import { registerSW } from "virtual:pwa-register";
-import { createRateProvider } from "./api/rates";
+import { createRateProvider, keepNewest } from "./api/rates";
 import { calculate, calculateInverse } from "./conversion/calculate";
 import { describeStatus } from "./conversion/describeStatus";
 import { formatRate, formatResult } from "./conversion/format";
@@ -1088,7 +1088,8 @@ async function loadRates(force = false, userAsked = false) {
   renderStatus();
   const cached = await getCachedRates(fromCode);
   if (own.signal.aborted) return;
-  const willFetch = force || !cached || !isFresh(cached.fetchedAt);
+  // after a failed fetch keep trying, or OFFLINE would stay up long after the network is back
+  const willFetch = force || !cached || !isFresh(cached.fetchedAt) || lastFetchFailed;
   if (cached) {
     table = cached;
     status = !online()
@@ -1100,14 +1101,15 @@ async function loadRates(force = false, userAsked = false) {
     renderConversion();
   }
   // navigator.onLine is a hint only — always attempt the network when needed.
-  if (!force && cached && isFresh(cached.fetchedAt)) return;
+  if (!willFetch) return;
   const started = performance.now();
   status = table ? "refreshing" : "loading";
   renderStatus();
   log(`Fetching ${fromCode} rates`);
   try {
-    const loaded = await provider.getRates(fromCode, own.signal);
-    if (own.signal.aborted || loaded.base !== fromCode) return;
+    const fetched = await provider.getRates(fromCode, own.signal);
+    if (own.signal.aborted || fetched.base !== fromCode) return;
+    const loaded = keepNewest(cached, fetched);
     if (!loaded.rates[toCode])
       throw new Error(`No current rate is available for ${fromCode} → ${toCode}.`);
     const previous = table;
@@ -1873,14 +1875,14 @@ document.addEventListener("visibilitychange", () => {
   // leaving the app ends a preview: the look isn't theirs until they buy it
   if (document.visibilityState !== "visible") return endPreview();
   applyTextSize(); // the iOS text size may have changed meanwhile
-  if (table && !isFresh(table.fetchedAt)) void loadRates();
+  if (table && (lastFetchFailed || !isFresh(table.fetchedAt))) void loadRates();
   else renderStatus();
 });
 window.setInterval(() => {
   if (table && status === "fresh" && !isFresh(table.fetchedAt)) status = "stale";
   renderStatus();
   // keep rates current while the app is open and in front
-  if (document.visibilityState === "visible" && table && !isFresh(table.fetchedAt)) void loadRates();
+  if (document.visibilityState === "visible" && (lastFetchFailed || (table && !isFresh(table.fetchedAt)))) void loadRates();
 }, 60_000);
 
 if (!isTauri) {
