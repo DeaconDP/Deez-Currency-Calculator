@@ -10,6 +10,8 @@ export interface CurrencyDefinition {
 export interface RateTable {
   base: string;
   rates: Record<string, string>;
+  /** Publication day (YYYY-MM-DD) per currency: sources publish daily, on different days. */
+  dates: Record<string, string>;
   fetchedAt: number;
   provider: string;
 }

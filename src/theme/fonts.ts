@@ -32,14 +32,14 @@ export const FONTS: FontOption[] = [
 export const LOOK_FONTS: Record<string, string> = {
   default: "pixel", // NIGHT
   neon: "pixel", // ARCADE
-  soft: "pixel", // GAMEBOY
+  soft: "pixel", // POCKET
   "high-contrast": "pixel", // CONTRAST
   rain: "terminal", // DIGITAL RAIN
   mecha: "dot", // MECHA
   noir: "silk", // NEON NOIR
   grid: "tech", // THE GRID
   spice: "serif", // SPICE DUNES
-  tokyo: "dot", // NEO TOKYO
+  tokyo: "dot", // NEON CITY
   gold: "silk", // GOLDEN TICKET
   strawberry: "pop", // STRAWBERRY
   lemon: "round", // LEMON DROP

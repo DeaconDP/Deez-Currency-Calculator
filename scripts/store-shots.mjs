@@ -1,6 +1,8 @@
 // Store screenshots at the exact store sizes (WebKit, mobile build flags).
 // App Store: TAURI_ENV_PLATFORM=ios pnpm dev --port 5199 --strictPort &
 //            node scripts/store-shots.mjs [outRoot] [baseUrl]
+// Pass http://127.0.0.1:5199/?mockStore as baseUrl: without a store every look is unlocked, and
+// Apple rejects screenshots that show paid looks as if they were free (2.3.2).
 //   Writes <outRoot>/iphone-6.9/*.jpg (1320x2868) and <outRoot>/ipad-13/*.jpg (2048x2732).
 // Google Play: TAURI_ENV_PLATFORM=android pnpm dev --port 5199 --strictPort &
 //            node scripts/store-shots.mjs store/play/images http://127.0.0.1:5199/ play
@@ -45,10 +47,13 @@ for (const d of devices) {
     localStorage.setItem("deac-currency-recents-v1", JSON.stringify(["EUR", "BTC", "GBP"]));
   });
   const page = await context.newPage();
-  await page.route("https://api.coinbase.com/**", (route) => {
-    const cur = new URL(route.request().url()).searchParams.get("currency") ?? "ZAR";
-    route.fulfill({ json: { data: { currency: cur, rates: ratesByBase[cur] ?? ratesByBase.ZAR } } });
+  await page.route("https://api.frankfurter.dev/**", (route) => {
+    const cur = new URL(route.request().url()).searchParams.get("base") ?? "ZAR";
+    const date = new Date().toISOString().slice(0, 10);
+    const rows = Object.entries(ratesByBase[cur] ?? ratesByBase.ZAR);
+    route.fulfill({ json: rows.map(([quote, rate]) => ({ date, base: cur, quote, rate: Number(rate) })) });
   });
+  await page.route("https://cdn.jsdelivr.net/**", (route) => route.fulfill({ status: 404, body: "" }));
   const shot = async (name) => {
     await page.waitForTimeout(600); // let tally/ping animations settle
     // JPEG: App Store screenshots must not have an alpha channel

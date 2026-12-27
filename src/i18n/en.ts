@@ -6,7 +6,7 @@
  *   uppercase where the script has case.
  * - Mixed-case strings are spoken (VoiceOver / TalkBack) or tooltips.
  * - {name} placeholders are filled by t(); keep every one in a translation.
- * - Brand names stay untranslated: Deez Currency Calculator, DEEZ, Coinbase,
+ * - Brand names stay untranslated: Deez Currency Calculator, DEEZ,
  *   DEAC.ONLINE, WORLDBUILD.IO, and the look and font names (theme.ts, fonts.ts).
  */
 export const en = {
@@ -114,7 +114,7 @@ export const en = {
   fetchingRates: "FETCHING RATES",
   updating: "UPDATING",
   fetchingLatest: "FETCHING LATEST RATES",
-  live: "LIVE",
+  latest: "LATEST",
   couldntUpdateRetry: "COULDN'T UPDATE · TAP TO RETRY",
   saved: "SAVED",
   oldRatesCouldntUpdate: "OLD RATES · COULDN'T UPDATE",
@@ -125,7 +125,7 @@ export const en = {
   showingSavedRetry: "SHOWING SAVED RATES · TAP TO RETRY",
   noRates: "NO RATES",
   noRateForPair: "NO RATE FOR {from} → {to} · TAP TO RETRY",
-  cantReachCoinbase: "CAN'T REACH COINBASE · TAP TO RETRY",
+  cantGetRates: "CAN'T GET RATES · TAP TO RETRY",
   tapToRetrySuffix: " · TAP TO RETRY",
   updatedWhen: "UPDATED {when}",
   updatedWhenAria: "updated {when}",
@@ -139,9 +139,9 @@ export const en = {
   settingsAria: "Settings",
   storeShellBanner:
     "Store shell preview — tip donations hidden (App Store 3.1.1)",
-  footRate: "REAL MARKET RATE",
+  footRate: "DAILY REFERENCE RATE",
   footCard: "YOUR CARD MAY CHARGE MORE",
-  footData: "DATA: COINBASE",
+  footData: "DATA: {source}",
   footMadeBy: "MADE BY",
 
   // settings

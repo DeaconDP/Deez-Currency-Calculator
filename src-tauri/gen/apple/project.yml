@@ -2,7 +2,7 @@ name: deez-currency-calculator
 options:
   bundleIdPrefix: com.Worldbuildio.currencyconverter
   deploymentTarget:
-    iOS: 15.0
+    iOS: 15.4
 fileGroups: [../../src]
 configs:
   debug: debug

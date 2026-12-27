@@ -11,7 +11,7 @@ Fiat and crypto converter in a compact black pixel-art shell — no login, no ba
 
 ## Who it’s for
 
-Anyone who wants a quick ZAR / USD / crypto check without opening a brokerage app or pasting into a website that wants an account. Runs as a **Tauri desktop window** or as a **PWA** in the browser. Rates come from Coinbase’s public endpoint; math uses exact decimals and a local cache when you’re offline.
+Anyone who wants a quick ZAR / USD / crypto check without opening a brokerage app or pasting into a website that wants an account. Runs as a **Tauri desktop window** or as a **PWA** in the browser. Rates are daily reference rates from [Frankfurter](https://frankfurter.dev), with the CC0 [Currency-API](https://github.com/fawazahmed0/exchange-api) dataset as fallback; math uses exact decimals and a local cache when you’re offline.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ Optional Desktop shortcut: `./run.command --shortcut` / `run.bat --shortcut`. Fo
 
 ## Features
 
-- Fiat + major crypto pairs with live Coinbase rates
+- Fiat + major crypto pairs with daily reference rates
 - Exact decimal conversion; last-known rates cached locally
 - Offline / stale rate labels when the network is down
 - No analytics, ads, cookies, API keys, or account
@@ -47,8 +47,8 @@ Optional Desktop shortcut: `./run.command --shortcut` / `run.bat --shortcut`. Fo
 
 ## Limitations
 
-- Coinbase rates are **indicative** — banks and exchanges may differ and add fees
-- Catalogue is curated major currencies; availability follows what Coinbase returns
+- Rates are **indicative** and update daily, crypto included — banks and exchanges may differ and add fees
+- Catalogue is curated major currencies; availability follows what the sources publish
 - Desktop shell is window-only (no native IPC beyond the web UI)
 
 ## Development
